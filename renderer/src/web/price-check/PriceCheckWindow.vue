@@ -355,7 +355,7 @@ export default defineComponent({
 
     const leagues = useLeagues();
     const title = computed(
-      () => leagues.selectedId.value || "Exiled Exchange 2",
+      () => leagues.selectedId.value || "Price PoE2 Checker",
     );
     const stableOrbCost = computed(() =>
       xchgRate.value ? Math.round(xchgRate.value) : null,

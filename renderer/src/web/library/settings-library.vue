@@ -9,7 +9,7 @@
       <input
         v-model.trim="outputFolder"
         class="block w-full rounded bg-gray-900 px-1 font-sans"
-        placeholder="...?/AppData/Roaming/exiled-exchange-2/apt-data/csv-data"
+        placeholder="...?/AppData/Roaming/price-poe2-checker/apt-data/csv-data"
       />
     </div>
     <profile-settings selected-profile="chaos" :profiles="profiles" />

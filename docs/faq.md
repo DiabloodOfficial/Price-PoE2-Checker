@@ -67,10 +67,10 @@ title: FAQ
 
 - **Why does a sound play when I price check an item?**
 
-  Discord :( Change the default key for saving clips. By default it is `Alt + c` which is pressed by EE2 every time a price check happens.
+  Discord :( Change the default key for saving clips. By default it is `Alt + c` which is pressed by Price PoE2 Checker every time a price check happens.
 
-- **Is exiledexchange2.com an official website?**
+- **Where can I find Price PoE2 Checker?**
 
-  No, the only official website is <https://kvan7.github.io/Exiled-Exchange-2/> and the official github repo is <https://github.com/Kvan7/Exiled-Exchange-2>. Any other mirrors are not known to the developer, downloading from them may be unsafe or malicious.
+  See the [fork on GitHub](https://github.com/DiabloodOfficial/Price-PoE2-Checker). For the original Exiled Exchange 2, visit [Kvan7’s repository](https://github.com/Kvan7/Exiled-Exchange-2).
 
 - [Index Page](/index-page.md)

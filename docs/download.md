@@ -2,29 +2,9 @@
 title: Download
 ---
 
-<script setup>
-import { useData } from 'vitepress'
+[Price PoE2 Checker releases](https://github.com/DiabloodOfficial/Price-PoE2-Checker/releases)
 
-const { theme } = useData()
-</script>
-
-You can download Exiled Exchange 2 here. Any other mirrors are not known
-to the developer, downloading from them may be unsafe or malicious.
-
-| Download link                                                                                                                                      | Automatic updates | Startup time |
-| -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------ |
-| <a :href="`${theme.github.releasesUrl}/download/v${theme.appVersion}/exiled-exchange-2-Setup-${theme.appVersion}.exe`">Windows 10+ (installer)</a> | ✔                 | Fast         |
-| <a :href="`${theme.github.releasesUrl}/download/v${theme.appVersion}/exiled-exchange-2-${theme.appVersion}.exe`">Windows 10+ (portable)</a>        | ❌                 | Slower       |
-| <a :href="`${theme.github.releasesUrl}/download/v${theme.appVersion}/exiled-exchange-2-${theme.appVersion}.AppImage`">Linux (AppImage)</a>         | ✔                 | n/a          |
-| <a :href="`${theme.github.releasesUrl}/download/v${theme.appVersion}/exiled-exchange-2-${theme.appVersion}-universal.dmg`">macOS (dmg)</a>         | ❌                 | n/a          |
-
-Latest version is <span class="bg-gray-100 border rounded px-1">{{ theme.appVersion }}</span>
-
-*The app is unsigned, which means you'll have to bypass security
-warnings on Windows and [macOS](https://support.apple.com/en-us/HT202491#openanyway) to open it.{:.text-sm}
-
-
----
+When a release is available, choose the installer for automatic updates on Windows or the portable version for manual updates. This fork has its own release channel.
 
 ### Requirements
 
@@ -41,7 +21,7 @@ Translation status for each language:
 
 No Administrator rights required, but\
 ⚠ **If you run PoE client as Admin, OS security boundaries take effect.
-In order for Exiled Exchange 2 to have access to the PoE window, it must be started with Administrator rights.**
+In order for Price PoE2 Checker to have access to the PoE window, it must be started with Administrator rights.**
 
 ❌ **Not compatible with "GeForce Now" or any other cloud gaming service that do not forward clipboard data.**
 
@@ -53,12 +33,12 @@ In order for Exiled Exchange 2 to have access to the PoE window, it must be star
 
 1. Download latest release from above
 2. Run installer
-3. Run Exiled Exchange 2
+3. Run Price PoE2 Checker
 4. Launch PoE2 to generate correct files
-5. Quit PoE2 and EE2 after seeing the banner popup that EE2 loaded
-6. Copy `apt-data` from `%APPDATA%\awakened-poe-trade` to `%APPDATA%\exiled-exchange-2` to copy your previous settings
+5. Quit PoE2 and Price PoE2 Checker after seeing the banner popup that Price PoE2 Checker loaded
+6. Copy `apt-data` from `%APPDATA%\awakened-poe-trade` to `%APPDATA%\price-poe2-checker` to copy your previous settings
   - Resulting directory structure should look like this:
-  - `%APPDATA%\exiled-exchange-2\apt-data\`
+  - `%APPDATA%\price-poe2-checker\apt-data\`
     - `config.json`
 7. **IMPORTANT:** Edit `config.json` and change the value of "windowTitle": "Path of Exile" to instead be "Path of Exile 2", otherwise it will open only for poe1
-8. Start Exiled Exchange 2 and PoE2
+8. Start Price PoE2 Checker and PoE2

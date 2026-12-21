@@ -123,8 +123,8 @@
     "victorious": "Victorious",
     "cowardly": "Cowardly",
     "deadly": "Deadly",
-    "wrong_language": "POE2 language doesn't match EE2",
-    "wrong_language_help": "POE2 is set to {0} but EE2 is currently set to {1}",
+    "wrong_language": "POE2 language doesn't match Price PoE2 Checker",
+    "wrong_language_help": "POE2 is set to {0} but Price PoE2 Checker is currently set to {1}",
     "duplicates": "Duplicates: {0}"
   },
   "item_category": {
@@ -358,7 +358,7 @@
     "added_augments": "Added Augment Cost:"
   },
   "settings": {
-    "title": "Settings - Exiled Exchange 2",
+    "title": "Settings - Price PoE2 Checker",
     "language": "Language",
     "private_league": "or Private League",
     "account_name": "Account name",

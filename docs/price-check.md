@@ -5,7 +5,7 @@ title: Price Check
 <!-- omit in toc -->
 ## Price Check
 
-Generally the main feature people use EE2 for, this allows you to search the [Trade Site](https://www.pathofexile.com/trade2) for items similar to yours.
+Generally the main feature people use Price PoE2 Checker for, this allows you to search the [Trade Site](https://www.pathofexile.com/trade2) for items similar to yours.
 
 This page itself is not describing **how** to price check, and is instead attempting to describe what all the various elements of the price check UI do & how to use them.
 
@@ -188,7 +188,7 @@ Unique stats will have a slider underneath them to make it more intuitive what t
 
 ![quality](/reference-images/qualityNotice.png)
 
-A marker will show next to filters whose values are modified by EE2, in the above showing that it has been increased to the 20% quality the trade site will add.
+A marker will show next to filters whose values are modified by Price PoE2 Checker, in the above showing that it has been increased to the 20% quality the trade site will add.
 
 ## Additional Filters/Info
 

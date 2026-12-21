@@ -1,6 +1,9 @@
 publish:
-  - "github"
-productName: "Exiled Exchange 2"
+  - provider: github
+    owner: DiabloodOfficial
+    repo: Price-PoE2-Checker
+appId: "io.github.diabloodofficial.pricepoe2checker"
+productName: "Price PoE2 Checker"
 npmRebuild: false
 toolsets:
   appimage: 1.0.3
@@ -12,9 +15,15 @@ files:
     filter: ["main.js", "vision.js"]
   - from: "../renderer/dist"
     to: "."
+extraResources:
+  - from: "../LICENSE"
+    to: "LICENSE-Price-PoE2-Checker.txt"
 extraMetadata:
   main: "main.js"
+portable:
+  artifactName: "Price-PoE2-Checker-${version}.${ext}"
 nsis:
+  artifactName: "Price-PoE2-Checker-Setup-${version}.${ext}"
   oneClick: false
   allowToChangeInstallationDirectory: true
 win:

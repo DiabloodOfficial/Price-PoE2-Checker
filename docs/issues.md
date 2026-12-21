@@ -11,18 +11,16 @@ title: Common issues
 
 3. Are you playing with Vulkan renderer? Update GPU drivers.
 
-    If EE2 works for you with DirectX11/12 renderer,
+    If Price PoE2 Checker works for you with DirectX11/12 renderer,
     then problem is old Vulkan drivers for sure.
 
-4. Delete `%appdata%\exiled-exchange-2`
-
-    If needed, backup `apt-data` folder with your configuration inside.
+4. Close the app and back up `%appdata%\price-poe2-checker` before resetting the profile.
 
 5. **Close all applications** that you can in tray and task manager.
 
     Launch them later one at a time to identify **conflict**.
 
-6. Restart Exiled Exchange 2.
+6. Restart Price PoE2 Checker.
 
     *(don't forget to quit first, otherwise launching second instance will do nothing).*
 

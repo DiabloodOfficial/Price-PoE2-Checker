@@ -1,9 +1,9 @@
 import { defineConfig } from "vitepress";
 
-const BASE = "/Exiled-Exchange-2/";
+const BASE = "/Price-PoE2-Checker/";
 
 export default defineConfig({
-  title: "Exiled Exchange 2",
+  title: "Price PoE2 Checker",
   description: "App for price-checking items in Path of Exile 2",
   base: BASE,
   mpa: true,
@@ -11,13 +11,6 @@ export default defineConfig({
     [
       "link",
       { rel: "shortcut icon", type: "image/png", href: `${BASE}favicon.png` },
-    ],
-    [
-      "meta",
-      {
-        name: "google-site-verification",
-        content: "R0xdvBEYFTxfn0RxHhquiA6tBgvshYv3ODk-oNSuq4g",
-      },
     ],
   ],
   markdown: {
@@ -31,13 +24,13 @@ export default defineConfig({
     // logo: 'TODO', https://github.com/vuejs/vitepress/issues/1401
     appVersion: "1.0.104",
     github: {
-      releasesUrl: "https://github.com/Kvan7/Exiled-Exchange-2/releases",
+      releasesUrl: "https://github.com/DiabloodOfficial/Price-PoE2-Checker/releases",
     },
     socialLinks: [
       {
         text: "GitHub",
         color: "#181717",
-        link: "https://github.com/Kvan7/Exiled-Exchange-2",
+        link: "https://github.com/DiabloodOfficial/Price-PoE2-Checker",
       },
     ],
     sidebar: [
