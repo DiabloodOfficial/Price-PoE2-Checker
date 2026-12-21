@@ -326,6 +326,28 @@
     "search_stat_col": "Stat (found: {0})",
     "new_mods_icon": "Show icon for new mods"
   },
+  "market": {
+    "wait": "Waiting for the trade rate limit to reset",
+    "title": "Asking prices",
+    "about": "How prices are calculated",
+    "smart": "Smart search",
+    "smart_hint": "Add key stats to the current selection and search",
+    "median": "Median",
+    "quick": "Quick sale",
+    "similar": "Similar stats · {0} of {1} sellers",
+    "filtered": "Search filters · {0} of {1} sellers",
+    "switch": "Switch sample currency",
+    "outliers": "Excluded {0} unusually low and {1} unusually high offers",
+    "unknown": "Unrecognised modifiers · {0}",
+    "filters": "Select at least two stats for comparison.",
+    "spread": "Prices vary too much. Narrow your filters.",
+    "insufficient": "Need 5 sellers pricing in the same currency.",
+    "overlap": "Percentages compare explicit stat types and ignore roll values.",
+    "matching": "If 5 sellers have at least 60% overlap, only those matches count. Otherwise we use the active filters.",
+    "method": "One quote per seller from the cheapest loaded listings in one currency. The range covers the middle 50% after removing outliers. Quick sale uses the 10th percentile. Sale prices and times are unknown.",
+    "change": "Median change since the previous check with the same filters this session.",
+    "relax": "Search again without “{0}”"
+  },
   "trade_result": {
     "error": "Trade site request failed",
     "matched": "Matched: {0}",

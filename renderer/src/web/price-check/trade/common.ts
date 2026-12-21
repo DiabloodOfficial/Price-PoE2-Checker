@@ -56,6 +56,14 @@ export const RATE_LIMIT_RULES = {
   // HISTORY: shallowReactive(new Set([new RateLimiter(1, 5)])),
 };
 
+// Wait before changing filters so a fast second click cannot discard the
+// existing results while the trade service is still rate limited.
+export function tradeBusy() {
+  return [...RATE_LIMIT_RULES.SEARCH, ...RATE_LIMIT_RULES.FETCH].some(
+    (rule) => rule.isFullyUtilized,
+  );
+}
+
 export function adjustRateLimits(
   clientLimits: Set<RateLimiter>,
   headers: Headers,

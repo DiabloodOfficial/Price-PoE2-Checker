@@ -26,6 +26,7 @@ import {
 import { RateLimiter } from "./RateLimiter";
 import { ModifierType } from "@/parser/modifiers";
 import { Cache } from "./Cache";
+import { listingStats } from "./market";
 import { parseAffixStrings } from "@/parser/Parser";
 import {
   CoreCurrency,
@@ -569,6 +570,8 @@ export interface PricingResult {
   accountStatus: "offline" | "online" | "afk";
   ign: string;
   displayItem?: DisplayItem;
+  /** Present only for identified rare listings. Empty when trade omits stat IDs. */
+  rareStats?: string[];
   inDemand?: boolean;
   gone?: boolean;
 }
@@ -1447,6 +1450,13 @@ export async function requestResults(
           : "online"
         : "offline",
       displayItem,
+      rareStats:
+        result.item.identified !== false &&
+        (result.item.rarity === ItemRarity.Rare ||
+          result.item.frameType === DisplayFrameType.Rare ||
+          result.item.frameType === DisplayFrameType.RunicRare)
+          ? listingStats(result.item)
+          : undefined,
       inDemand: result.listing.in_demand,
       gone: result.gone,
     };

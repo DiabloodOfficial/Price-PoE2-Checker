@@ -77,4 +77,43 @@ describe("useTradeApi", () => {
       expect(requestResults).toHaveBeenCalledTimes(expectedCalls);
     },
   );
+
+  it("never publishes a stale batch or a stale error after a new search", async () => {
+    vi.mocked(createTradeRequest).mockReturnValue(
+      {} as ReturnType<typeof createTradeRequest>,
+    );
+    const first =
+      Promise.withResolvers<
+        Awaited<ReturnType<typeof requestTradeResultList>>
+      >();
+    const second =
+      Promise.withResolvers<
+        Awaited<ReturnType<typeof requestTradeResultList>>
+      >();
+    vi.mocked(requestTradeResultList)
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise)
+      .mockResolvedValueOnce({
+        id: "active",
+        total: 0,
+        inexact: false,
+        result: [],
+      });
+    const search = () =>
+      composableResult.search(
+        { trade: { league: "Standard" } } as ItemFilters,
+        [],
+        {} as ParsedItem,
+      );
+    const old = search();
+    const late = search();
+    expect(composableResult.completed.value).toBeNull();
+    await search();
+    first.reject(new Error("old error"));
+    second.resolve({ id: "late", total: 1, inexact: false, result: ["old"] });
+    await Promise.all([old, late]);
+    expect(composableResult.error.value).toBeNull();
+    expect(composableResult.searchResult.value?.id).toBe("active");
+    expect(composableResult.completed.value?.results).toEqual([]);
+  });
 });

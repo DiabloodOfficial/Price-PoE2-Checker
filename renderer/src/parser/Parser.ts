@@ -2124,6 +2124,9 @@ function modifiedBfs(
 ): number[] | null {
   if (remaining === 0) return [...combo];
   if (combo.length >= 7 || available.length > 8) return [];
+  // Equal values lead to identical subtrees. Each value is still reusable
+  // at every depth, including when several sockets contain the same rune.
+  if (!combo.length) available = [...new Set(available)];
 
   let best: number[] | null = null;
   for (const augValue of available) {

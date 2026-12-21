@@ -12,6 +12,15 @@
     </div>
 
     <div class="layout-column overflow-y-auto overflow-x-hidden">
+      <market-panel
+        v-if="targetStats && completed && slowdown.isReady.value"
+        :key="completed.query"
+        :batch="completed"
+        :target="targetStats"
+        :stats="stats"
+        :unknown="item.unknownModifiers.length"
+        @refine="refine"
+      />
       <table class="table-stripped w-full">
         <thead>
           <tr class="text-left">
@@ -60,6 +69,11 @@
               v-else
               :key="result.id"
               :result="result"
+              :overlap="
+                targetStats
+                  ? similarity(targetStats, result.rareStats)
+                  : undefined
+              "
               :item="item"
               :show-seller="showSeller"
               :item-level="filters.itemLevel"
@@ -150,6 +164,9 @@ import { useTradeApi } from "./trade-api";
 import { GEM, GRANTS_REAL_SKILL } from "@/parser/meta";
 import ItemSumPrice from "@/web/ui/ItemSumPrice.vue";
 import ExtractionValue from "./ExtractionValue.vue";
+import MarketPanel from "./MarketPanel.vue";
+import { itemStats, similarity } from "./market";
+import { isRareGear } from "../filters/smart-search";
 
 const slowdown = artificialSlowdown(900);
 
@@ -158,6 +175,7 @@ const SHOW_RESULTS = 20;
 export default defineComponent({
   components: {
     ExtractionValue,
+    MarketPanel,
     ItemQuickPrice,
     ItemSumPrice,
     OnlineFilter,
@@ -180,7 +198,8 @@ export default defineComponent({
       required: true,
     },
   },
-  setup(props) {
+  emits: ["refine"],
+  setup(props, { emit }) {
     const widget = computed(() => AppConfig<PriceCheckWidget>("price-check")!);
     watch(
       () => props.item,
@@ -190,7 +209,8 @@ export default defineComponent({
       { immediate: true },
     );
 
-    const { error, searchResult, groupedResults, search } = useTradeApi();
+    const { error, searchResult, groupedResults, completed, search } =
+      useTradeApi();
 
     const showBrowser = inject<(url: string) => void>("builtin-browser")!;
 
@@ -230,6 +250,14 @@ export default defineComponent({
     return {
       t,
       list: searchResult,
+      completed,
+      slowdown,
+      similarity,
+      targetStats: computed(() =>
+        isRareGear(props.item) ? itemStats(props.item) : undefined,
+      ),
+      refine: (changes: StatFilter[], disabled: boolean) =>
+        emit("refine", changes, disabled),
       groupedResults: computed(() => {
         if (!slowdown.isReady.value) {
           return Array<undefined>(SHOW_RESULTS);

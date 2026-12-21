@@ -25,6 +25,13 @@
         class="-mr-2 rounded bg-gray-400 px-1 text-gray-800"
         ><span class="font-sans">×</span> {{ result.listedTimes }}</span
       ><i v-else-if="!result.hasNote" class="fas fa-question" />
+      <span
+        v-if="overlap != null"
+        class="ml-3 text-xs tabular-nums"
+        :class="overlap >= 0.6 ? 'text-green-400' : 'text-gray-500'"
+        :title="t('market.overlap')"
+        >{{ Math.round(overlap * 100) }}%</span
+      >
     </td>
     <td v-if="item.stackSize" class="px-2 text-right">
       {{ result.stackSize }}
@@ -140,6 +147,7 @@ export default defineComponent({
       type: Object as PropType<ParsedItem>,
       required: true,
     },
+    overlap: Number,
     showSeller: {
       type: [Boolean, String] as PropType<PriceCheckWidget["showSeller"]>,
       default: undefined,

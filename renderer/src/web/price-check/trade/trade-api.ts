@@ -18,6 +18,10 @@ export function useTradeApi() {
   let searchId = 0;
   const error = shallowRef<string | null>(null);
   const searchResult = shallowRef<SearchResult | null>(null);
+  const completed = shallowRef<{
+    query: string;
+    results: PricingResult[];
+  } | null>(null);
   const fetchResults = shallowRef<PricingResult[]>([]);
 
   const groupedResults = computed(() => {
@@ -53,14 +57,14 @@ export function useTradeApi() {
     stats: StatFilter[],
     item: ParsedItem,
   ) {
+    const _searchId = ++searchId;
     try {
-      searchId += 1;
+      completed.value = null;
       error.value = null;
       searchResult.value = null;
       const _fetchResults: PricingResult[] = shallowReactive([]);
       fetchResults.value = _fetchResults;
 
-      const _searchId = searchId;
       const request = createTradeRequest(filters, stats, item);
       const _searchResult = await requestTradeResultList(
         request,
@@ -123,10 +127,16 @@ export function useTradeApi() {
         }
       }
       await fetchMore();
+      if (_searchId === searchId) {
+        completed.value = {
+          query: JSON.stringify([filters.trade.league, request]),
+          results: _fetchResults,
+        };
+      }
     } catch (err) {
-      error.value = (err as Error).message;
+      if (_searchId === searchId) error.value = (err as Error).message;
     }
   }
 
-  return { error, searchResult, groupedResults, search };
+  return { error, searchResult, groupedResults, completed, search };
 }

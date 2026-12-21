@@ -16,6 +16,7 @@
     <trade-listing
       v-if="tradeAPI === 'trade' && doSearch"
       ref="tradeService"
+      @refine="refine"
       :filters="itemFilters"
       :stats="itemStats"
       :item="item"
@@ -32,6 +33,18 @@
           {{ t("Search") }}
         </button>
       </div>
+      <button
+        v-if="suggested.length"
+        class="btn text-yellow-400"
+        :disabled="busy"
+        :title="busy ? t('market.wait') : t('market.smart_hint')"
+        @click="refine(suggested, false)"
+      >
+        <i
+          class="fas mr-1"
+          :class="busy ? 'fa-spinner fa-spin' : 'fa-wand-magic-sparkles'"
+        />{{ t("market.smart") }}
+      </button>
       <div class="flex flex-row gap-1">
         <trade-links v-if="tradeAPI === 'trade'" :get-link="makeTradeLink" />
       </div>
@@ -82,7 +95,11 @@ import { ItemRarity, ItemCategory, ParsedItem } from "@/parser";
 import TradeListing from "./trade/TradeListing.vue";
 import TradeBulk from "./trade/TradeBulk.vue";
 import TradeLinks from "./trade/TradeLinks.vue";
-import { apiToSatisfySearch, getTradeEndpoint } from "./trade/common";
+import {
+  apiToSatisfySearch,
+  getTradeEndpoint,
+  tradeBusy,
+} from "./trade/common";
 import PriceTrend from "./trends/PriceTrend.vue";
 import FiltersBlock from "./filters/FiltersBlock.vue";
 import { createPresets } from "./filters/create-presets";
@@ -95,7 +112,8 @@ import {
   createTradeRequest,
 } from "./trade/pathofexile-trade";
 import { AppConfig, TipsFrequency } from "@/web/Config";
-import { FilterPreset } from "./filters/interfaces";
+import { FilterPreset, StatFilter } from "./filters/interfaces";
+import { isRareGear, planSearch } from "./filters/smart-search";
 import { PriceCheckWidget } from "../overlay/interfaces";
 import { useLeagues } from "@/web/background/Leagues";
 import { randomTip, TIP_FREQUENCY_MAP } from "../help/tips";
@@ -332,8 +350,22 @@ export default defineComponent({
     );
 
     const { t } = useI18n();
+    const suggested = computed(() =>
+      isRareGear(props.item) ? planSearch(itemStats.value).add : [],
+    );
+
+    async function refine(changes: StatFilter[], disabled: boolean) {
+      const current = itemStats.value;
+      for (const stat of changes) stat.disabled = disabled;
+      // Let the existing filter watcher close the previous results first.
+      await nextTick();
+      if (current === itemStats.value) doSearch.value = true;
+    }
 
     return {
+      refine,
+      suggested,
+      busy: computed(tradeBusy),
       t,
       itemFilters,
       itemStats,

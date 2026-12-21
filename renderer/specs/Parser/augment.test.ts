@@ -251,6 +251,7 @@ describe("BFS", () => {
     [10, [10], [10]],
     [10, [], null],
     [40, [10, 20, 30], [20, 20]],
+    [40, [10, 20, 20, 30], [20, 20]],
   ])(
     "%#. should return valid combination for %o and %o",
     (target, options, expected) => {
