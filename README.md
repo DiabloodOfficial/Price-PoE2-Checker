@@ -61,7 +61,7 @@ npm run package -- --win --x64 --publish never
 
 ## Происхождение и лицензия
 
-В основе проекта лежат работы [Kvan7](https://github.com/Kvan7/Exiled-Exchange-2) и [SnosMe](https://github.com/SnosMe/awakened-poe-trade). Текст [лицензии MIT](LICENSE) и авторские уведомления сохранены.
+В основе проекта лежат работы [Kvan7](https://github.com/Kvan7/Exiled-Exchange-2) и [SnosMe](https://github.com/SnosMe). Текст [лицензии MIT](LICENSE) и авторские уведомления сохранены.
 
 ## Tool showcase
 
@@ -75,10 +75,5 @@ See [DEVELOPING.md](./DEVELOPING.md)
 
 ### Acknowledgments
 
-- [awakened-poe-trade](https://github.com/SnosMe/awakened-poe-trade)
 - [libuiohook](https://github.com/kwhat/libuiohook)
-- [RePoE](https://github.com/brather1ng/RePoE)
-- [poeprices.info](https://www.poeprices.info/)
-- [poe.ninja](https://poe.ninja/)
-
-![graph](https://i.imgur.com/MATqhv7.png)
+- [poe.ninja](https://poe.ninja/poe2/)

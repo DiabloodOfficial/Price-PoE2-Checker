@@ -39,9 +39,6 @@ title: Index Page
 - [No Item Mods](/no-item-mods.md)
 - [Nothing Happens](/nothing-happens.md)
 
-## O
-
-
 ## P
 
 - [Price Check](/price-check)

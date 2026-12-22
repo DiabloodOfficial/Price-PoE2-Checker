@@ -18,7 +18,7 @@ This feature requires reading the game's log file (`Client.txt`) to detect when 
 
 In PoE2 you gain experience by killing monsters. The experience gained is based on how much experience the monster grants as a base times a multiplier based on a formula which factors in the player's level and the monster's level.
 
-The player gains 100% of the experience for killing a monster given they have close enough player level to the monster's level. This area can be considered the "safe zone". The safe zone formula is the same [as in PoE1](https://www.poewiki.net/wiki/Experience#Experience_penalties), but it is set to 0 if the player level is greater than the monster's level.
+The player gains 100% of the experience for killing a monster given they have close enough player level to the monster's level. This area can be considered the "safe zone". The safe zone is zero when the player level exceeds the monster level.
 
 ![Safe Zone Formula](/reference-images/safeZoneFormula.svg)
 
@@ -29,7 +29,7 @@ SafeZone = \begin{cases}
 \end{cases}
 ```
 
-When the player is outside of the "safe zone" the experience gained is reduced by a percentage based on some formula. Price PoE2 Checker follows a formula somewhat similar to PoE1 but that models [data](https://discord.com/channels/1327009865008152576/1327009867902357576/1415958443172565115) gathered by [CrimsonCasts](https://www.youtube.com/@CrimsonCasts) a bit closer than the PoE1 formula. Levels over 70 may be inaccurate since those start having special XP multipliers in PoE1 and since they haven't been testing in PoE2 yet, they haven't been implemented.
+When the player is outside of the "safe zone" the experience gained is reduced by a percentage based on some formula. Price PoE2 Checker estimates the penalty from [data](https://discord.com/channels/1327009865008152576/1327009867902357576/1415958443172565115) gathered by [CrimsonCasts](https://www.youtube.com/@CrimsonCasts) in PoE 2. Estimates above level 70 have not been verified.
 
 ## Settings
 

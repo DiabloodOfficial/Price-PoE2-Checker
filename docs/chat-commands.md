@@ -6,10 +6,6 @@ Allows you to send arbitrary text to the chat.
 
 ![Chat Commands](/reference-images/ChatMacros.png)
 
-#### List of available commands ####
-
-[https://www.poewiki.net/wiki/Chat_console](https://www.poewiki.net/wiki/Chat_console)
-
 #### Special rules ####
 
 - Text that starts with `@last`, will be sent to the character of the last whisper received/sent.
