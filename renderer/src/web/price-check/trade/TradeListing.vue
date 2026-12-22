@@ -12,8 +12,41 @@
     </div>
 
     <div class="layout-column overflow-y-auto overflow-x-hidden">
+      <div
+        v-if="completed && !completed.results.length"
+        class="pb-2 text-sm text-yellow-400"
+      >
+        <p>{{ t("market.no_listings") }}</p>
+        <div class="mt-1 flex flex-wrap gap-2">
+          <button
+            v-if="
+              filters.trade.listingType === 'securable' ||
+              filters.trade.listingType === 'online'
+            "
+            class="btn"
+            :disabled="busy"
+            @click="includeAvailable"
+          >
+            {{ t("market.available") }}
+          </button>
+          <button
+            v-if="filters.itemLevel && !filters.itemLevel.disabled"
+            class="btn"
+            :disabled="busy"
+            @click="$emit('without-level')"
+          >
+            {{ t("market.without_level") }}
+          </button>
+        </div>
+      </div>
       <market-panel
-        v-if="targetStats && completed && slowdown.isReady.value"
+        v-if="
+          targetStats &&
+          completed &&
+          slowdown.isReady.value &&
+          (completed.results.length || !normalBase)
+        "
+        :normal-base="normalBase"
         :key="completed.query"
         :batch="completed"
         :target="targetStats"
@@ -21,7 +54,10 @@
         :unknown="item.unknownModifiers.length"
         @refine="refine"
       />
-      <table class="table-stripped w-full">
+      <table
+        v-if="!completed || completed.results.length"
+        class="table-stripped w-full"
+      >
         <thead>
           <tr class="text-left">
             <th class="trade-table-heading">
@@ -69,6 +105,7 @@
               v-else
               :key="result.id"
               :result="result"
+              :league="filters.trade.league"
               :overlap="
                 targetStats
                   ? similarity(targetStats, result.rareStats)
@@ -102,7 +139,11 @@
       </div>
 
       <!-- Extraction Value -->
-      <extraction-value :item="item" :first-result="groupedResults.at(0)" />
+      <extraction-value
+        :league="filters.trade.league"
+        :item="item"
+        :first-result="groupedResults.at(0)"
+      />
 
       <!-- ADDED AUGMENTS COST -->
       <!-- <div
@@ -150,11 +191,11 @@ import { useI18nNs } from "@/web/i18n";
 import UiPopover from "@/web/ui/Popover.vue";
 import UiErrorBox from "@/web/ui/UiErrorBox.vue";
 import { createTradeRequest } from "./pathofexile-trade";
-import { getTradeEndpoint } from "./common";
+import { getTradeEndpoint, tradeBusy } from "./common";
 import { AppConfig } from "@/web/Config";
 import { PriceCheckWidget } from "@/web/overlay/interfaces";
 import { ItemFilters, StatFilter } from "../filters/interfaces";
-import { ItemCategory, ParsedItem } from "@/parser";
+import { ItemCategory, ItemRarity, ParsedItem } from "@/parser";
 import { artificialSlowdown } from "./artificial-slowdown";
 import ItemQuickPrice from "@/web/ui/ItemQuickPrice.vue";
 import OnlineFilter from "./OnlineFilter.vue";
@@ -166,6 +207,7 @@ import ItemSumPrice from "@/web/ui/ItemSumPrice.vue";
 import ExtractionValue from "./ExtractionValue.vue";
 import MarketPanel from "./MarketPanel.vue";
 import { itemStats, similarity } from "./market";
+import { isValuableBasetype } from "../trends/getDetailsId";
 import { isRareGear } from "../filters/smart-search";
 
 const slowdown = artificialSlowdown(900);
@@ -198,7 +240,7 @@ export default defineComponent({
       required: true,
     },
   },
-  emits: ["refine"],
+  emits: ["refine", "without-level"],
   setup(props, { emit }) {
     const widget = computed(() => AppConfig<PriceCheckWidget>("price-check")!);
     watch(
@@ -247,14 +289,34 @@ export default defineComponent({
       window.removeEventListener("keyup", handleKeyUp);
     });
 
+    const normalBase = computed(
+      () =>
+        props.item.rarity === ItemRarity.Normal &&
+        isValuableBasetype(props.item) &&
+        props.filters.rarity?.value === "normal" &&
+        !props.filters.rarity.disabled &&
+        (!props.filters.searchRelaxed ||
+          props.filters.searchRelaxed.disabled) &&
+        !!props.filters.searchExact.baseType,
+    );
+
     return {
       t,
+      normalBase,
+      busy: computed(tradeBusy),
+      includeAvailable() {
+        props.filters.trade.listingType = "available";
+      },
       list: searchResult,
       completed,
       slowdown,
       similarity,
       targetStats: computed(() =>
-        isRareGear(props.item) ? itemStats(props.item) : undefined,
+        normalBase.value
+          ? []
+          : isRareGear(props.item)
+            ? itemStats(props.item)
+            : undefined,
       ),
       refine: (changes: StatFilter[], disabled: boolean) =>
         emit("refine", changes, disabled),

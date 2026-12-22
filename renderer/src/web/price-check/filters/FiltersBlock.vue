@@ -27,31 +27,20 @@
           :filter="filters.areaLevel"
           :name="t('item.area_level')"
         />
-        <filter-btn-numeric
-          v-if="filters.heistWingsRevealed"
-          :filter="filters.heistWingsRevealed"
-          :name="t('item.heist_wings_revealed')"
-        />
-        <filter-btn-numeric
-          v-if="filters.sentinelCharge"
-          :filter="filters.sentinelCharge"
-          :name="t('item.sentinel_charge')"
-        />
-        <filter-btn-logical
-          v-if="filters.mapBlighted"
-          readonly
-          :filter="{ disabled: false }"
-          :text="filters.mapBlighted.value"
-        />
         <filter-btn-logical
           v-if="filters.rarity?.value === 'magic'"
           :filter="filters.rarity"
-          text="Magic"
+          :text="CLIENT_STRINGS.RARITY_MAGIC"
+        />
+        <filter-btn-logical
+          v-if="filters.rarity?.value === 'rare'"
+          :filter="filters.rarity"
+          :text="CLIENT_STRINGS.RARITY_RARE"
         />
         <filter-btn-logical
           v-if="filters.rarity?.value === 'normal'"
           :filter="filters.rarity"
-          text="Normal"
+          :text="CLIENT_STRINGS.RARITY_NORMAL"
         />
         <filter-btn-logical
           v-if="filters.discriminator?.value"
@@ -94,15 +83,6 @@
           :filter="filters.quality"
           :name="t('item.quality')"
         />
-        <template v-if="filters.influences">
-          <filter-btn-logical
-            v-for="influence of filters.influences"
-            :key="influence.value"
-            :filter="influence"
-            :text="influence.value"
-            :img="`/images/influence-${influence.value}.png`"
-          />
-        </template>
         <!-- Implicitly should only be tier or plain unid from create-item-filters -->
         <filter-btn-numeric
           v-if="filters.unidentifiedTier"
@@ -313,7 +293,7 @@ import { ModifierType } from "@/parser/modifiers";
 import Popover from "@/web/ui/Popover.vue";
 import { getItemEditorType } from "../item-editor/item-editor.js";
 import { ItemEditorType } from "@/parser/meta.js";
-import { CATALYST_TYPES } from "@/assets/data/index.js";
+import { CATALYST_TYPES, CLIENT_STRINGS } from "@/assets/data/index.js";
 
 export default defineComponent({
   name: "FiltersBlock",
@@ -362,7 +342,6 @@ export default defineComponent({
     const showUnknownMods = computed(
       () =>
         props.item.unknownModifiers.length &&
-        props.item.category !== ItemCategory.Sentinel &&
         !(
           props.item.category === ItemCategory.Map &&
           props.item.rarity === ItemRarity.Unique
@@ -416,6 +395,7 @@ export default defineComponent({
 
     return {
       t,
+      CLIENT_STRINGS,
       statsVisibility,
       showHidden,
       showFilterSources,

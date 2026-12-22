@@ -196,9 +196,6 @@ export default defineComponent({
       () =>
         props.filter.tag !== FilterTag.Property &&
         props.filter.tradeId[0] !== "item.has_empty_modifier" &&
-        props.item.info.refName !== "Chronicle of Atzoatl" &&
-        props.item.info.refName !== "Mirrored Tablet" &&
-        props.item.info.refName !== "Filled Coffin" &&
         !(
           props.item.rarity === ItemRarity.Unique &&
           (props.filter.tag === FilterTag.Explicit ||
@@ -471,61 +468,6 @@ export default defineComponent({
 .tag-variant {
   @apply bg-yellow-700 text-yellow-100;
 }
-.tag-eldritch {
-  background: linear-gradient(
-    to right,
-    theme("colors.red.700"),
-    theme("colors.blue.700")
-  );
-}
-.tag-explicit-shaper,
-.tag-explicit-elder,
-.tag-explicit-crusader,
-.tag-explicit-hunter,
-.tag-explicit-redeemer,
-.tag-explicit-warlord,
-.tag-explicit-delve,
-.tag-explicit-veiled,
-.tag-explicit-incursion {
-  display: flex;
-  align-items: center;
-  @apply -mx-1 gap-x-0.5 pl-0.5 text-gray-600;
-  text-shadow: 0 0 4px theme("colors.gray.900");
-
-  &::before {
-    background-size: contain;
-    @apply -my-5 h-5 w-5;
-    content: "";
-  }
-}
-.tag-explicit-shaper::before {
-  background-image: url("/images/influence-Shaper.png");
-}
-.tag-explicit-elder::before {
-  background-image: url("/images/influence-Elder.png");
-}
-.tag-explicit-crusader::before {
-  background-image: url("/images/influence-Crusader.png");
-}
-.tag-explicit-hunter::before {
-  background-image: url("/images/influence-Hunter.png");
-}
-.tag-explicit-redeemer::before {
-  background-image: url("/images/influence-Redeemer.png");
-}
-.tag-explicit-warlord::before {
-  background-image: url("/images/influence-Warlord.png");
-}
-.tag-explicit-delve::before {
-  background-image: url("/images/delve.png");
-}
-.tag-explicit-veiled::before {
-  background-image: url("/images/veiled.png");
-}
-.tag-explicit-incursion::before {
-  background-image: url("/images/incursion.png");
-}
-
 .tag-corrupted {
   @apply bg-red-700 text-red-100;
 }
@@ -533,7 +475,6 @@ export default defineComponent({
   @apply bg-yellow-400 text-black;
 }
 .tag-crafted,
-.tag-synthesised,
 .tag-rune {
   @apply bg-blue-600 text-blue-100;
 }
@@ -543,9 +484,7 @@ export default defineComponent({
   @apply -mx-1 text-gray-600;
   text-shadow: 0 0 4px theme("colors.gray.900");
 }
-.tag-scourge {
-  @apply bg-orange-600 text-white;
-}
+
 .tag-enchant {
   @apply bg-purple-600 text-purple-100;
 }

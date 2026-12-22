@@ -38,17 +38,21 @@
           <div class="text-xs text-gray-500">/hr</div>
         </div>
       </div>
-      <item-quick-price
-        class="flex-1 justify-center text-base"
-        :price="priceData.price"
-        :fraction="filters.stackSize != null"
-        :item-img="item.info.icon"
-        :item-base="item.info"
-      >
-        <template #item v-if="isValuableBasetype">
-          <span class="text-gray-400">{{ t(":base_item") }}</span>
-        </template>
-      </item-quick-price>
+      <div class="flex flex-1 flex-col items-center">
+        <span class="text-xs text-gray-400"
+          >poe.ninja · {{ t("market.per_item") }}</span
+        ><item-quick-price
+          class="flex-1 justify-center text-base"
+          :price="priceData.price"
+          :fraction="false"
+          :item-img="item.info.icon"
+          :item-base="item.info"
+        >
+          <template #item v-if="isValuableBasetype">
+            <span class="text-gray-400">{{ t(":base_item") }}</span>
+          </template>
+        </item-quick-price>
+      </div>
       <div
         v-if="priceData.change || priceData.volume"
         class="flex flex-col items-center"
@@ -122,6 +126,12 @@
     </template>
   </div>
   <div
+    v-else-if="item.info.tradeTag || item.info.unique"
+    class="pb-2 text-center text-sm text-gray-400"
+  >
+    {{ t(loading() ? "market.loading" : "market.no_quote") }}
+  </div>
+  <div
     v-else-if="!item.info.craftable"
     class="flex items-center pb-4"
     style="min-height: 3rem"
@@ -175,7 +185,11 @@ export default defineComponent({
   },
   setup(props) {
     const { t } = useI18nNs("trade_result");
-    const { findPriceByQuery, autoCurrency } = usePoeninja();
+    const {
+      findPriceByQuery,
+      autoCurrency,
+      initialLoading: loading,
+    } = usePoeninja();
 
     const volumeSetting = computed(
       () => AppConfig<PriceCheckWidget>("price-check")!.currencyVolume,
@@ -214,19 +228,16 @@ export default defineComponent({
         };
       } = {
         price,
-        change: entry.sparkline.data
-          ? deltaFromGraph(entry.sparkline.data)
+        change: entry.sparkline?.data
+          ? deltaFromGraph(entry.sparkline.data, entry.sparkline.totalChange)
           : undefined,
         url: entry.url,
       };
 
-      if ("volumePrimaryValue" in entry) {
+      if ("volumePrimaryValue" in entry && entry.volumePrimaryValue > 0) {
         const perHour = autoCurrency(entry.volumePrimaryValue);
 
-        const itemsPerHour =
-          perHour!.min /
-          (perHour!.currency === "div" ? entry.primaryValue : price.min);
-
+        const itemsPerHour = entry.volumePrimaryValue / entry.primaryValue;
         data.volume = {
           currency: perHour!.currency,
           primaryVolumePerHour: displayRounding(perHour!.min),
@@ -240,6 +251,7 @@ export default defineComponent({
 
     return {
       t,
+      loading,
       priceData,
       openNinja() {
         window.open(priceData.value!.url);
@@ -253,39 +265,21 @@ export default defineComponent({
   },
 });
 
-function deltaFromGraph(graphPoints: Array<number | null>) {
+function deltaFromGraph(graphPoints: Array<number | null>, total: number) {
   const points = graphPoints.filter((p) => p != null) as number[];
   if (points.length < 2) return null;
 
-  let forecast = "const";
-  if (points.length === 7) {
-    if (
-      points.filter((p) => p > 0).length >= 4 ||
-      points.slice(4).every((p) => p > 0)
-    ) {
-      forecast = "up";
-    } else if (
-      points.filter((p) => p < 0).length >= 4 ||
-      points.slice(4).every((p) => p < 0)
-    ) {
-      forecast = "down";
-    }
-  }
-
-  const mean = points.reduce((a, b) => a + b) / points.length;
-  const changeVal = Math.sqrt(
-    points.map((x) => Math.pow(x - mean, 2)).reduce((a, b) => a + b) /
-      (points.length - 1),
-  );
-
+  if (!Number.isFinite(total)) return null;
+  const forecast = total > 0 ? "up" : total < 0 ? "down" : "const";
+  const padding = (Math.max(...points) - Math.min(...points)) / 5 || 1;
   return {
     graph: {
       points,
-      drawMin: Math.min(...points) - (changeVal || 1),
-      drawMax: Math.max(...points) + (changeVal || 1),
+      drawMin: Math.min(...points) - padding,
+      drawMax: Math.max(...points) + padding,
     },
     forecast,
-    text: `${Math.round(changeVal * 2)}\u2009%`,
+    text: `${Math.round(Math.abs(total) * 10) / 10}\u2009%`,
   };
 }
 </script>

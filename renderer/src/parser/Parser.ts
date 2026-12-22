@@ -19,9 +19,7 @@ import {
 } from "./stat-translations";
 import { GEM, ItemCategory } from "./meta";
 import {
-  IncursionRoom,
   ParsedItem,
-  ItemInfluence,
   ItemRarity,
   itemIsModifiable,
   EditorItem,
@@ -32,8 +30,6 @@ import {
   ModifierInfo,
   ParsedModifier,
   ENCHANT_LINE,
-  SCOURGE_LINE,
-  IMPLICIT_LINE,
   AUGMENT_LINE,
   isModInfoLine,
   groupLinesByMod,
@@ -132,8 +128,6 @@ const parsers: Array<ParserFn | { virtual: VirtualParserFn }> = [
   { virtual: parseSuperior },
   { virtual: parseExceptional },
   { virtual: parseRuneforged },
-  parseSynthesised,
-  parseCategoryByHelpText,
   { virtual: normalizeName },
   { virtual: findInDatabase },
   // -----------
@@ -153,20 +147,14 @@ const parsers: Array<ParserFn | { virtual: VirtualParserFn }> = [
   parseStackSize,
   parseCorrupted,
   parseFoil,
-  parseInfluence,
   parseMap,
   parseWaystone,
   parseSockets,
   parseAugmentSockets,
-  parseHeistBlueprint,
   parseTrials,
   parseAreaLevel,
-  parseAtzoatlRooms,
-  parseMirroredTablet,
-  parseFilledCoffin,
   parseMirrored,
   parseSanctified,
-  parseSentinelCharge,
   parseLogbookArea,
   parseLogbookArea,
   parseLogbookArea,
@@ -177,7 +165,6 @@ const parsers: Array<ParserFn | { virtual: VirtualParserFn }> = [
   parseModifiers, // explicit
   { virtual: transformToLegacyModifiers },
   { virtual: parseFractured },
-  { virtual: parseBlightedMap },
   { virtual: applyAugmentSockets },
   { virtual: applyElementalAdded },
   { virtual: pickCorrectVariant },
@@ -258,59 +245,13 @@ function normalizeName(item: ParserState) {
       item.name = baseType;
     }
   }
-
-  if (item.rarity === ItemRarity.Normal || item.rarity === ItemRarity.Rare) {
-    if (item.baseType) {
-      if (_$REF.MAP_BLIGHTED.test(item.baseType)) {
-        item.baseType = _$REF.MAP_BLIGHTED.exec(item.baseType)![1];
-      } else if (_$REF.MAP_BLIGHT_RAVAGED.test(item.baseType)) {
-        item.baseType = _$REF.MAP_BLIGHT_RAVAGED.exec(item.baseType)![1];
-      } else if (_$.MAP_BLIGHTED.test(item.baseType)) {
-        item.baseType = _$.MAP_BLIGHTED.exec(item.baseType)![1];
-      } else if (_$.MAP_BLIGHT_RAVAGED.test(item.baseType)) {
-        item.baseType = _$.MAP_BLIGHT_RAVAGED.exec(item.baseType)![1];
-      }
-    } else {
-      if (_$REF.MAP_BLIGHTED.test(item.name)) {
-        item.name = _$REF.MAP_BLIGHTED.exec(item.name)![1];
-      } else if (_$REF.MAP_BLIGHT_RAVAGED.test(item.name)) {
-        item.name = _$REF.MAP_BLIGHT_RAVAGED.exec(item.name)![1];
-      } else if (_$.MAP_BLIGHTED.test(item.name)) {
-        item.name = _$.MAP_BLIGHTED.exec(item.name)![1];
-      } else if (_$.MAP_BLIGHT_RAVAGED.test(item.name)) {
-        item.name = _$.MAP_BLIGHT_RAVAGED.exec(item.name)![1];
-      }
-    }
-  }
-
-  if (item.category === ItemCategory.MetamorphSample) {
-    if (_$.METAMORPH_BRAIN.test(item.name)) {
-      item.name = "Metamorph Brain";
-    } else if (_$.METAMORPH_EYE.test(item.name)) {
-      item.name = "Metamorph Eye";
-    } else if (_$.METAMORPH_LUNG.test(item.name)) {
-      item.name = "Metamorph Lung";
-    } else if (_$.METAMORPH_HEART.test(item.name)) {
-      item.name = "Metamorph Heart";
-    } else if (_$.METAMORPH_LIVER.test(item.name)) {
-      item.name = "Metamorph Liver";
-    }
-  }
 }
 
 function findInDatabase(item: ParserState) {
   performance.mark("findInDatabase");
   let info: BaseType[] | undefined;
-  if (item.category === ItemCategory.DivinationCard) {
-    info = ITEM_BY_REF("DIVINATION_CARD", item.name);
-  } else if (item.category === ItemCategory.CapturedBeast) {
-    info = ITEM_BY_REF("CAPTURED_BEAST", item.baseType ?? item.name);
-  } else if (item.category && GEM.has(item.category)) {
+  if (item.category && GEM.has(item.category)) {
     info = ITEM_BY_REF("GEM", item.name);
-  } else if (item.category === ItemCategory.MetamorphSample) {
-    info = ITEM_BY_REF("ITEM", item.name);
-  } else if (item.category === ItemCategory.Voidstone) {
-    info = ITEM_BY_REF("ITEM", "Charged Compass");
   } else if (item.rarity === ItemRarity.Unique && !item.isUnidentified) {
     info = ITEM_BY_REF("UNIQUE", item.name);
   } else {
@@ -319,16 +260,8 @@ function findInDatabase(item: ParserState) {
 
   if (!info?.length) {
     // BUG[UPSTREAM]: https://www.pathofexile.com/forum/view-thread/3913283
-    if (item.category === ItemCategory.DivinationCard) {
-      info = ITEM_BY_TRANSLATED("DIVINATION_CARD", item.name);
-    } else if (item.category === ItemCategory.CapturedBeast) {
-      info = ITEM_BY_TRANSLATED("CAPTURED_BEAST", item.baseType ?? item.name);
-    } else if (item.category && GEM.has(item.category)) {
+    if (item.category && GEM.has(item.category)) {
       info = ITEM_BY_TRANSLATED("GEM", item.name);
-    } else if (item.category === ItemCategory.MetamorphSample) {
-      info = ITEM_BY_TRANSLATED("ITEM", item.name);
-    } else if (item.category === ItemCategory.Voidstone) {
-      info = ITEM_BY_TRANSLATED("ITEM", "Charged Compass");
     } else if (item.rarity === ItemRarity.Unique && !item.isUnidentified) {
       info = ITEM_BY_TRANSLATED("UNIQUE", item.name);
     } else {
@@ -355,12 +288,15 @@ function findInDatabase(item: ParserState) {
     if (uniqueInfo?.length) {
       info = uniqueInfo;
     } else if (item.baseType) {
-      const baseInfo = ITEM_BY_TRANSLATED("ITEM", item.baseType);
-      if (baseInfo?.length) {
-        info = info.filter((info) => info.unique!.base === baseInfo[0].refName);
-      }
+      // Two distinct bases can share a localized name. Check each candidate.
+      info = info.filter(
+        (candidate) =>
+          ITEM_BY_REF("ITEM", candidate.unique!.base)?.[0]?.name ===
+          item.baseType,
+      );
     }
   }
+  if (!info.length) return err("item.unknown");
   item.infoVariants = info;
   // choose 1st variant, correct one will be picked at the end of parsing
   item.info = info[0];
@@ -372,10 +308,8 @@ function findInDatabase(item: ParserState) {
     if (item.info.craftable) {
       item.category = item.info.craftable.category;
     } else if (item.info.unique) {
-      item.category = ITEM_BY_REF(
-        "ITEM",
-        item.info.unique.base,
-      )![0].craftable!.category;
+      item.category = ITEM_BY_REF("ITEM", item.info.unique.base)?.[0]?.craftable
+        ?.category;
     }
   }
 }
@@ -462,26 +396,6 @@ function parseWaystone(section: string[], item: ParsedItem) {
     return "SECTION_PARSED";
   }
   return "SECTION_SKIPPED";
-}
-
-function parseBlightedMap(item: ParsedItem) {
-  performance.mark("parseBlightedMap");
-  if (item.category !== ItemCategory.Map) return;
-
-  const calc = item.statsByType.find(
-    (calc) =>
-      calc.type === ModifierType.Implicit &&
-      calc.stat.ref.startsWith("Area is infested with Fungal Growths"),
-  );
-  if (calc !== undefined) {
-    if (calc.sources[0].contributes!.value === 9) {
-      item.mapBlighted = "Blight-ravaged";
-      item.info.icon = ITEM_BY_REF("ITEM", "Blight-ravaged Map")![0].icon;
-    } else {
-      item.mapBlighted = "Blighted";
-      item.info.icon = ITEM_BY_REF("ITEM", "Blighted Map")![0].icon;
-    }
-  }
 }
 
 function parseFractured(item: ParserState) {
@@ -588,7 +502,6 @@ function parseNamePlate(section: string[]) {
     newMods: [],
     statsByType: [],
     unknownModifiers: [],
-    influences: [],
     info: undefined!,
     infoVariants: undefined!,
     rawText: undefined!,
@@ -597,9 +510,6 @@ function parseNamePlate(section: string[]) {
   switch (rarityText) {
     case _$.RARITY_CURRENCY:
       item.category = ItemCategory.Currency;
-      break;
-    case _$.RARITY_DIVCARD:
-      item.category = ItemCategory.DivinationCard;
       break;
     case _$.RARITY_GEM:
       item.category = ItemCategory.Gem;
@@ -626,42 +536,6 @@ function parseNamePlate(section: string[]) {
   return ok(item);
 }
 
-function parseInfluence(section: string[], item: ParsedItem) {
-  performance.mark("parseInfluence");
-  if (section.length <= 2) {
-    const countBefore = item.influences.length;
-
-    for (const line of section) {
-      switch (line) {
-        case _$.INFLUENCE_CRUSADER:
-          item.influences.push(ItemInfluence.Crusader);
-          break;
-        case _$.INFLUENCE_ELDER:
-          item.influences.push(ItemInfluence.Elder);
-          break;
-        case _$.INFLUENCE_SHAPER:
-          item.influences.push(ItemInfluence.Shaper);
-          break;
-        case _$.INFLUENCE_HUNTER:
-          item.influences.push(ItemInfluence.Hunter);
-          break;
-        case _$.INFLUENCE_REDEEMER:
-          item.influences.push(ItemInfluence.Redeemer);
-          break;
-        case _$.INFLUENCE_WARLORD:
-          item.influences.push(ItemInfluence.Warlord);
-          break;
-      }
-    }
-
-    if (countBefore < item.influences.length) {
-      return "SECTION_PARSED";
-    }
-  }
-  return "SECTION_SKIPPED";
-}
-
-// #region Small Sections
 function parseCorrupted(section: string[], item: ParsedItem) {
   performance.mark("parseCorrupted");
   if (section[0].trim() === _$.CORRUPTED) {
@@ -705,11 +579,7 @@ function parseUnidentified(section: string[], item: ParsedItem) {
 
 function parseItemLevel(section: string[], item: ParsedItem) {
   performance.mark("parseItemLevel");
-  let prefix = _$.ITEM_LEVEL;
-  if (item.info.refName === "Filled Coffin") {
-    prefix = _$.CORPSE_LEVEL;
-  }
-
+  const prefix = _$.ITEM_LEVEL;
   for (const line of section) {
     if (line.startsWith(prefix)) {
       item.itemLevel = Number(line.slice(prefix.length));
@@ -820,7 +690,6 @@ function parseStackSize(section: string[], item: ParsedItem) {
   if (
     item.rarity !== ItemRarity.Normal &&
     item.category !== ItemCategory.Currency &&
-    item.category !== ItemCategory.DivinationCard &&
     item.category !== ItemCategory.MapFragment
   ) {
     return "PARSER_SKIPPED";
@@ -1210,7 +1079,6 @@ export function parseModifiersPoe2(section: string[], item: ParsedItem) {
   const hasEndingTag = section.find(
     (line) =>
       line.endsWith(ENCHANT_LINE) ||
-      line.endsWith(SCOURGE_LINE) ||
       line.endsWith(AUGMENT_LINE) ||
       line.endsWith(ADDED_AUGMENT_LINE) ||
       line.startsWith(_$.GRANTS_SKILL),
@@ -1222,8 +1090,6 @@ export function parseModifiersPoe2(section: string[], item: ParsedItem) {
 
     if (hasEndingTag.endsWith(ENCHANT_LINE)) {
       modType = ModifierType.Enchant;
-    } else if (hasEndingTag.endsWith(SCOURGE_LINE)) {
-      modType = ModifierType.Scourge;
     } else if (hasEndingTag.endsWith(ADDED_AUGMENT_LINE)) {
       modType = ModifierType.AddedAugment;
     } else if (hasEndingTag.endsWith(AUGMENT_LINE)) {
@@ -1546,47 +1412,6 @@ function parseTimelostRadius(section: string[], item: ParsedItem) {
   return "SECTION_SKIPPED";
 }
 
-function parseSentinelCharge(section: string[], item: ParsedItem) {
-  performance.mark("parseSentinelCharge");
-  if (item.category !== ItemCategory.Sentinel) return "PARSER_SKIPPED";
-
-  if (section.length === 1) {
-    if (section[0].startsWith(_$.SENTINEL_CHARGE)) {
-      item.sentinelCharge = parseInt(
-        section[0].slice(_$.SENTINEL_CHARGE.length),
-        10,
-      );
-      return "SECTION_PARSED";
-    }
-  }
-  return "SECTION_SKIPPED";
-}
-
-function parseSynthesised(section: string[], item: ParserState) {
-  performance.mark("parseSynthesised");
-  if (section.length === 1) {
-    if (section[0] === _$.SECTION_SYNTHESISED) {
-      item.isSynthesised = true;
-      if (item.baseType) {
-        let baseTypeReg = _$REF.ITEM_SYNTHESISED.exec(item.baseType);
-        if (!baseTypeReg || baseTypeReg.length < 2) {
-          baseTypeReg = _$.ITEM_SYNTHESISED.exec(item.baseType);
-        }
-        item.baseType = baseTypeReg![1];
-      } else {
-        let nameReg = _$REF.ITEM_SYNTHESISED.exec(item.name);
-        if (!nameReg || nameReg.length < 2) {
-          nameReg = _$.ITEM_SYNTHESISED.exec(item.name);
-        }
-        item.name = nameReg![1];
-      }
-      return "SECTION_PARSED";
-    }
-  }
-
-  return "SECTION_SKIPPED";
-}
-
 function parseSuperior(item: ParserState) {
   performance.mark("parseSuperior");
   if (
@@ -1634,61 +1459,6 @@ function parseRuneforged(item: ParserState) {
   }
 }
 
-function parseCategoryByHelpText(section: string[], item: ParsedItem) {
-  performance.mark("parseCategoryByHelpText");
-  if (section[0] === _$.BEAST_HELP) {
-    item.category = ItemCategory.CapturedBeast;
-    return "SECTION_PARSED";
-  } else if (section[0] === _$.METAMORPH_HELP) {
-    item.category = ItemCategory.MetamorphSample;
-    return "SECTION_PARSED";
-  } else if (section[0] === _$.VOIDSTONE_HELP) {
-    item.category = ItemCategory.Voidstone;
-    return "SECTION_PARSED";
-  }
-
-  return "SECTION_SKIPPED";
-}
-
-function parseHeistBlueprint(section: string[], item: ParsedItem) {
-  performance.mark("parseHeistBlueprint");
-  if (item.category !== ItemCategory.HeistBlueprint) return "PARSER_SKIPPED";
-
-  parseAreaLevelNested(section, item);
-  if (!item.areaLevel) {
-    return "SECTION_SKIPPED";
-  }
-
-  item.heist = {};
-
-  for (const line of section) {
-    if (line.startsWith(_$.HEIST_TARGET)) {
-      const targetText = line.slice(_$.HEIST_TARGET.length);
-      switch (targetText) {
-        case _$.HEIST_BLUEPRINT_ENCHANTS:
-          item.heist.target = "Enchants";
-          break;
-        case _$.HEIST_BLUEPRINT_GEMS:
-          item.heist.target = "Gems";
-          break;
-        case _$.HEIST_BLUEPRINT_REPLICAS:
-          item.heist.target = "Replicas";
-          break;
-        case _$.HEIST_BLUEPRINT_TRINKETS:
-          item.heist.target = "Trinkets";
-          break;
-      }
-    } else if (line.startsWith(_$.HEIST_WINGS_REVEALED)) {
-      item.heist.wingsRevealed = parseInt(
-        line.slice(_$.HEIST_WINGS_REVEALED.length),
-        10,
-      );
-    }
-  }
-
-  return "SECTION_PARSED";
-}
-
 function parseTrials(section: string[], item: ParsedItem) {
   performance.mark("parseTrials");
   if (
@@ -1733,106 +1503,11 @@ function parseAreaLevelNested(section: string[], item: ParsedItem) {
 
 function parseAreaLevel(section: string[], item: ParsedItem) {
   performance.mark("parseAreaLevel");
-  if (
-    item.info.refName !== "Chronicle of Atzoatl" &&
-    item.info.refName !== "Expedition Logbook" &&
-    item.info.refName !== "Mirrored Tablet" &&
-    item.info.refName !== "Forbidden Tome"
-  )
-    return "PARSER_SKIPPED";
+  if (item.info.refName !== "Expedition Logbook") return "PARSER_SKIPPED";
 
   parseAreaLevelNested(section, item);
 
   return item.areaLevel ? "SECTION_PARSED" : "SECTION_SKIPPED";
-}
-
-function parseAtzoatlRooms(section: string[], item: ParsedItem) {
-  performance.mark("parseAtzoatlRooms");
-  if (item.info.refName !== "Chronicle of Atzoatl") return "PARSER_SKIPPED";
-  if (section[0] !== _$.INCURSION_OPEN) return "SECTION_SKIPPED";
-
-  let state = IncursionRoom.Open;
-  for (const line of section.slice(1)) {
-    if (line === _$.INCURSION_OBSTRUCTED) {
-      state = IncursionRoom.Obstructed;
-      continue;
-    }
-
-    const found = STAT_BY_MATCH_STR(line);
-    if (found) {
-      item.newMods.push({
-        info: { tags: [], type: ModifierType.Pseudo },
-        stats: [
-          {
-            stat: found.stat,
-            translation: {
-              string:
-                state === IncursionRoom.Open
-                  ? found.matcher.string
-                  : `${_$.INCURSION_OBSTRUCTED} ${found.matcher.string}`,
-            },
-            roll: {
-              value: state,
-              min: state,
-              max: state,
-              dp: false,
-              unscalable: true,
-            },
-          },
-        ],
-      });
-    } else {
-      item.unknownModifiers.push({
-        text: line,
-        type: ModifierType.Pseudo,
-      });
-    }
-  }
-
-  return "SECTION_PARSED";
-}
-
-function parseMirroredTablet(section: string[], item: ParsedItem) {
-  performance.mark("parseMirroredTablet");
-  if (item.info.refName !== "Mirrored Tablet") return "PARSER_SKIPPED";
-  if (section.length < 8) return "SECTION_SKIPPED";
-
-  for (const line of section) {
-    const found = tryParseTranslation(
-      { string: line, unscalable: true },
-      ModifierType.Pseudo,
-      undefined,
-    );
-    if (found) {
-      item.newMods.push({
-        info: { tags: [], type: ModifierType.Pseudo },
-        stats: [found],
-      });
-    } else {
-      item.unknownModifiers.push({
-        text: line,
-        type: ModifierType.Pseudo,
-      });
-    }
-  }
-
-  return "SECTION_PARSED";
-}
-
-function parseFilledCoffin(section: string[], item: ParsedItem) {
-  performance.mark("parseFilledCoffin");
-  if (item.info.refName !== "Filled Coffin") return "PARSER_SKIPPED";
-  if (!section.some((line) => line.endsWith(IMPLICIT_LINE)))
-    return "SECTION_SKIPPED";
-
-  const { lines } = parseModType(section);
-  const modInfo: ModifierInfo = {
-    type: ModifierType.Necropolis,
-    tags: [],
-  };
-  parseStatsFromMod(lines, item, { info: modInfo, stats: [] });
-
-  return "SECTION_PARSED";
 }
 
 function markupConditionParser(text: string) {

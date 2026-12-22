@@ -3,9 +3,20 @@ import { init } from "@/assets/data";
 import { ItemCategory, ItemRarity, parseClipboard } from "@/parser";
 import { setupTests } from "@specs/vitest.setup";
 import { createTestCreateOptions, createTestStatFilter } from "@specs/helper";
-import { RareWithImplicit, RareItem, WandRareItem } from "@specs/Parser/items";
+import {
+  NormalItem,
+  MagicItem,
+  RareWithImplicit,
+  RareItem,
+  WandRareItem,
+} from "@specs/Parser/items";
 import { createPresets } from "@/web/price-check/filters/create-presets";
-import { isRareGear, planSearch } from "@/web/price-check/filters/smart-search";
+import { createTradeRequest } from "@/web/price-check/trade/pathofexile-trade";
+import {
+  isRareGear,
+  planSearch,
+  prepareGearSearch,
+} from "@/web/price-check/filters/smart-search";
 import {
   analyzeListings,
   itemStats,
@@ -166,6 +177,43 @@ describe("gear search", () => {
   beforeAll(async () => {
     setupTests();
     await init("en");
+  });
+  it.each([
+    [NormalItem, "normal", "Divine Crown"],
+    [MagicItem, "magic", "Temple Maul"],
+    [RareWithImplicit, "rare", undefined],
+  ] as const)(
+    "prepares gear searches with the correct rarity and base",
+    (sample, rarity, type) => {
+      const item = parseClipboard(sample.rawText)._unsafeUnwrap();
+      const presets = createPresets(item, createTestCreateOptions());
+      const { filters, stats } = presets.presets.find(
+        (p) => p.id === presets.active,
+      )!;
+      expect(prepareGearSearch(item, filters, stats)).toBe(true);
+      const { query } = createTradeRequest(filters, stats, item);
+      expect(query.filters.type_filters?.filters.rarity?.option).toBe(rarity);
+      expect(query.type).toBe(type);
+      if (rarity === "normal")
+        expect(query.filters.type_filters?.filters.ilvl?.min).toBe(81);
+      if (rarity === "rare")
+        expect(planSearch(stats).selected).toBeGreaterThanOrEqual(2);
+    },
+  );
+  it("only counts ordinary bases for a normal item estimate", () => {
+    const bases = quotes(2, 2, 2, 2, 2).map((row) => ({
+      ...row,
+      normalBase: true,
+      rareStats: undefined,
+    }));
+    const [group] = analyzeListings(
+      [...bases, listing(120, "unrelated")],
+      [],
+      true,
+    );
+    expect(group.sellers).toBe(5);
+    expect(group.summary?.range?.median).toBe(2);
+    expect(analyzeListings(bases, target)).toEqual([]);
   });
   it.each([RareWithImplicit, RareItem, WandRareItem])(
     "recognizes parsed gear and its trade IDs",

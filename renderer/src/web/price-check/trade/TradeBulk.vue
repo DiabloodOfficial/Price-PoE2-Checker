@@ -15,6 +15,7 @@
               background:
                 selectedCurr !== 'xchgExalted' ? 'transparent' : undefined,
             }"
+            :disabled="item.info.tradeTag === 'exalted'"
             @click="selectedCurr = 'xchgExalted'"
           >
             <img src="/images/exa.png" class="trade-bulk-currency-icon" />
@@ -26,6 +27,7 @@
               background:
                 selectedCurr !== 'xchgChaos' ? 'transparent' : undefined,
             }"
+            :disabled="item.info.tradeTag === 'chaos'"
             @click="selectedCurr = 'xchgChaos'"
           >
             <img src="/images/chaos.png" class="trade-bulk-currency-icon" />
@@ -37,6 +39,7 @@
               background:
                 selectedCurr !== 'xchgStable' ? 'transparent' : undefined,
             }"
+            :disabled="item.info.tradeTag === 'divine'"
             @click="selectedCurr = 'xchgStable'"
           >
             <img src="/images/divine.png" class="trade-bulk-currency-icon" />
@@ -54,7 +57,7 @@
         <thead>
           <tr class="text-left">
             <th class="trade-table-heading">
-              <div class="px-2">{{ t(":price") }}</div>
+              <div class="px-2">{{ t("market.per_item") }}</div>
             </th>
             <th class="trade-table-heading">
               <div
@@ -90,14 +93,21 @@
           </tr>
         </thead>
         <tbody style="overflow: scroll">
-          <template v-for="(result, idx) in selectedResults">
+          <tr v-if="empty">
+            <td colspan="100" class="p-2 text-gray-400">
+              {{ t("market.no_offers") }}
+            </td>
+          </tr>
+          <template v-else v-for="(result, idx) in selectedResults">
             <tr v-if="!result" :key="idx">
               <td colspan="100" class="text-transparent">***</td>
             </tr>
             <tr v-else :key="result.id">
               <td class="px-2">
                 {{
-                  Number((result.exchangeAmount / result.itemAmount).toFixed(4))
+                  Number(
+                    (result.exchangeAmount / result.itemAmount).toPrecision(5),
+                  )
                 }}
               </td>
               <td class="whitespace-nowrap pl-1">
@@ -223,40 +233,33 @@ export default defineComponent({
       return arr;
     });
 
-    watch(result, () => {
-      // TODO: If we start having more than just ex & c, this is not scalable
-      const stableTotal = result.value?.xchgStable.listed.value?.total;
-      const exaltedTotal = result.value?.xchgExalted.listed.value?.total;
-      const chaosTotal = result.value?.xchgChaos.listed.value?.total;
-
-      if (stableTotal == null) {
-        selectedCurr.value = useExalts.value ? "xchgExalted" : "xchgChaos";
-      } else if (exaltedTotal == null) {
-        selectedCurr.value = "xchgStable";
-      } else if (chaosTotal == null) {
-        selectedCurr.value = "xchgStable";
-      } else {
-        if (useExalts.value) {
-          selectedCurr.value =
-            stableTotal > exaltedTotal ? "xchgStable" : "xchgExalted";
-        } else {
-          selectedCurr.value =
-            stableTotal > chaosTotal ? "xchgStable" : "xchgChaos";
-        }
-      }
+    watch(result, (data) => {
+      if (!data) return;
+      const order = useExalts.value
+        ? (["xchgExalted", "xchgChaos", "xchgStable"] as const)
+        : (["xchgChaos", "xchgExalted", "xchgStable"] as const);
+      const tags = {
+        xchgExalted: "exalted",
+        xchgChaos: "chaos",
+        xchgStable: "divine",
+      };
+      const allowed = order.filter((k) => tags[k] !== props.item.info.tradeTag);
+      selectedCurr.value =
+        allowed.find((k) => data[k].listed.value?.listed.length) ??
+        allowed.find((k) => !data[k].listed.value) ??
+        allowed[0];
     });
 
-    function makeTradeLink(_have?: string[]) {
+    function makeTradeLink() {
       const have =
-        _have ??
-        (selectedCurr.value === "xchgStable"
+        selectedCurr.value === "xchgStable"
           ? ["divine"]
           : selectedCurr.value === "xchgExalted"
             ? ["exalted"]
-            : ["chaos"]);
+            : ["chaos"];
       const httpPostBody = createTradeRequest(props.filters, props.item, have);
       const httpGetQuery = { exchange: httpPostBody.query };
-      return `https://${getTradeEndpoint()}/trade2/exchange/poe2/${props.filters.trade.league}?q=${JSON.stringify(httpGetQuery)}`;
+      return `https://${getTradeEndpoint()}/trade2/exchange/poe2/${encodeURIComponent(props.filters.trade.league)}?q=${encodeURIComponent(JSON.stringify(httpGetQuery))}`;
     }
 
     const { t } = useI18nNs("trade_result");
@@ -266,6 +269,11 @@ export default defineComponent({
       error,
       result,
       selectedResults,
+      empty: computed(
+        () =>
+          slowdown.isReady.value &&
+          result.value?.[selectedCurr.value].listed.value?.listed.length === 0,
+      ),
       selectedCurr,
       execSearch: () => {
         search(props.item, props.filters);
@@ -274,9 +282,9 @@ export default defineComponent({
       makeTradeLink,
       openTradeLink() {
         if (widget.value.builtinBrowser && Host.isElectron) {
-          showBrowser(makeTradeLink(["mirror"]));
+          showBrowser(makeTradeLink());
         } else {
-          window.open(makeTradeLink(["mirror"]));
+          window.open(makeTradeLink());
         }
       },
     };

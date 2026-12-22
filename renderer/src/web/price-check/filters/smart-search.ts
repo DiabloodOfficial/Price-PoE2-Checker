@@ -1,6 +1,6 @@
 import { ItemRarity, type ParsedItem } from "@/parser/ParsedItem";
 import { isValuableBasetype } from "../trends/getDetailsId";
-import { FilterTag, type StatFilter } from "./interfaces";
+import { FilterTag, type ItemFilters, type StatFilter } from "./interfaces";
 
 export function isRareGear(item: ParsedItem) {
   return (
@@ -61,4 +61,29 @@ export function planSearch(stats: StatFilter[]) {
   const relax =
     selected.length > 2 && last && priority(last) < 100 ? last : undefined;
   return { selected: selected.length, add, relax };
+}
+
+// Only run on a newly created preset. Never change filters edited by the user.
+export function prepareGearSearch(
+  item: ParsedItem,
+  filters: ItemFilters,
+  stats: StatFilter[],
+) {
+  if (item.rarity === ItemRarity.Normal) return true;
+  if (!isValuableBasetype(item) || item.isUnidentified || item.isVeiled)
+    return false;
+  const plan = planSearch(stats);
+  for (const candidate of plan.add) candidate.disabled = false;
+  filters.rarity = {
+    value: item.rarity === ItemRarity.Magic ? "magic" : "rare",
+    disabled: false,
+  };
+  // With few comparable properties a whole category would mix unrelated bases.
+  if (
+    filters.searchRelaxed &&
+    (item.rarity === ItemRarity.Magic || plan.selected + plan.add.length < 2)
+  ) {
+    filters.searchRelaxed.disabled = true;
+  }
+  return true;
 }

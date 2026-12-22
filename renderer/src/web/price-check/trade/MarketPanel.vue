@@ -82,11 +82,13 @@
       class="my-1 border-t border-gray-700 pt-1 text-xs leading-snug text-gray-300"
     >
       <p>{{ t("market.method") }}</p>
-      <p class="mt-1">{{ t("market.overlap") }} {{ t("market.matching") }}</p>
+      <p v-if="!normalBase" class="mt-1">
+        {{ t("market.overlap") }} {{ t("market.matching") }}
+      </p>
       <p class="mt-1">{{ t("market.change") }}</p>
     </div>
     <button
-      v-if="!range && !spread && plan.relax"
+      v-if="!normalBase && !range && !spread && plan.relax"
       class="mt-1 block w-full text-left text-xs text-blue-400 hover:underline disabled:text-gray-500"
       :disabled="busy"
       :title="busy ? t('market.wait') : relaxText"
@@ -99,7 +101,7 @@
       {{ relaxText }}
     </button>
     <button
-      v-else-if="!range && plan.add.length && plan.selected < 2"
+      v-else-if="!normalBase && !range && plan.add.length && plan.selected < 2"
       class="mt-1 block text-xs text-blue-400 hover:underline disabled:text-gray-500"
       :disabled="busy"
       :title="busy ? t('market.wait') : t('market.smart_hint')"
@@ -126,6 +128,7 @@ import { analyzeListings, rememberPrice } from "./market";
 const props = defineProps<{
   batch: { query: string; results: PricingResult[] };
   target: string[];
+  normalBase?: boolean;
   stats: StatFilter[];
   unknown: number;
 }>();
@@ -138,25 +141,27 @@ const index = ref(0);
 const expanded = ref(false);
 const plan = computed(() => planSearch(props.stats));
 // One component per completed request. Partial pages never enter the history.
-const markets = analyzeListings(props.batch.results, props.target).map(
-  (group) => ({
-    ...group,
-    change:
-      plan.value.selected >= 2
-        ? rememberPrice(props.batch.query, props.target, group)
-        : undefined,
-  }),
-);
+const comparable = computed(() => props.normalBase || plan.value.selected >= 2);
+const markets = analyzeListings(
+  props.batch.results,
+  props.target,
+  props.normalBase,
+).map((group) => ({
+  ...group,
+  change: comparable.value
+    ? rememberPrice(props.batch.query, props.target, group)
+    : undefined,
+}));
 const market = computed(() => markets[index.value]);
 const range = computed(() =>
-  plan.value.selected >= 2 ? market.value?.summary?.range : undefined,
+  comparable.value ? market.value?.summary?.range : undefined,
 );
 const spread = computed(
   () =>
     (market.value?.summary?.used ?? 0) >= 5 && !market.value?.summary?.range,
 );
 const reason = computed(() => {
-  if (plan.value.selected < 2) return t("market.filters");
+  if (!comparable.value) return t("market.filters");
   if (spread.value) return t("market.spread");
   return t("market.insufficient");
 });

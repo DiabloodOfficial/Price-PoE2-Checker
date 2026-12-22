@@ -28,18 +28,10 @@ import { ModifierType } from "@/parser/modifiers";
 import { Cache } from "./Cache";
 import { listingStats } from "./market";
 import { parseAffixStrings } from "@/parser/Parser";
-import {
-  CoreCurrency,
-  displayRounding,
-  DivCurrency,
-  usePoeninja,
-} from "@/web/background/Prices";
-import { getCurrencyDetailsId } from "../trends/getDetailsId";
 import { areaLevelByAscendancyPoints } from "../filters/create-item-filters";
 
 export const CATEGORY_TO_TRADE_ID = new Map([
   [ItemCategory.Map, "map"],
-  [ItemCategory.AbyssJewel, "jewel.abyss"],
   [ItemCategory.Amulet, "accessory.amulet"],
   [ItemCategory.Belt, "accessory.belt"],
   [ItemCategory.BodyArmour, "armour.chest"],
@@ -47,7 +39,6 @@ export const CATEGORY_TO_TRADE_ID = new Map([
   [ItemCategory.Bow, "weapon.bow"],
   [ItemCategory.Claw, "weapon.claw"],
   [ItemCategory.Dagger, "weapon.dagger"],
-  [ItemCategory.FishingRod, "weapon.rod"],
   [ItemCategory.Flask, "flask"],
   [ItemCategory.Gloves, "armour.gloves"],
   [ItemCategory.Helmet, "armour.helmet"],
@@ -57,7 +48,6 @@ export const CATEGORY_TO_TRADE_ID = new Map([
   [ItemCategory.OneHandedSword, "weapon.onesword"],
   [ItemCategory.Quiver, "armour.quiver"],
   [ItemCategory.Ring, "accessory.ring"],
-  [ItemCategory.RuneDagger, "weapon.runedagger"],
   [ItemCategory.Sceptre, "weapon.sceptre"],
   [ItemCategory.TowerShield, "armour.towershield"],
   [ItemCategory.Targe, "armour.targe"],
@@ -69,16 +59,7 @@ export const CATEGORY_TO_TRADE_ID = new Map([
   [ItemCategory.TwoHandedSword, "weapon.twosword"],
   [ItemCategory.Wand, "weapon.wand"],
   [ItemCategory.Warstaff, "weapon.warstaff"],
-  [ItemCategory.ClusterJewel, "jewel.cluster"],
-  [ItemCategory.HeistBlueprint, "heistmission.blueprint"],
-  [ItemCategory.HeistContract, "heistmission.contract"],
-  [ItemCategory.HeistTool, "heistequipment.heisttool"],
-  [ItemCategory.HeistBrooch, "heistequipment.heistreward"],
-  [ItemCategory.HeistGear, "heistequipment.heistweapon"],
-  [ItemCategory.HeistCloak, "heistequipment.heistutility"],
-  [ItemCategory.Trinket, "accessory.trinket"],
   [ItemCategory.SanctumRelic, "sanctum.relic"],
-  [ItemCategory.Tincture, "tincture"],
   [ItemCategory.Charm, "flask.charm"],
   [ItemCategory.Crossbow, "weapon.crossbow"],
   [ItemCategory.SkillGem, "gem.activegem"],
@@ -103,15 +84,6 @@ const TOTAL_MODS_TEXT = {
   TOTAL_MODIFIERS: ["# Modifiers", "# Prefix Modifiers", "# Suffix Modifiers"],
 };
 
-// const INFLUENCE_PSEUDO_TEXT = {
-//   [ItemInfluence.Shaper]: 'Has Shaper Influence',
-//   [ItemInfluence.Crusader]: 'Has Crusader Influence',
-//   [ItemInfluence.Hunter]: 'Has Hunter Influence',
-//   [ItemInfluence.Elder]: 'Has Elder Influence',
-//   [ItemInfluence.Redeemer]: 'Has Redeemer Influence',
-//   [ItemInfluence.Warlord]: 'Has Warlord Influence'
-// }
-
 const CONVERT_CURRENCY: Record<string, string> = {
   "greater-orb-of-transmutation": "G. transmute",
   "perfect-orb-of-transmutation": "P. transmute",
@@ -125,115 +97,31 @@ const CONVERT_CURRENCY: Record<string, string> = {
   "perfect-exalted-orb": "P. exalted",
 };
 
+// Property IDs in trade2 responses are fixed, including gaps.
 enum TradePropType {
-  Unused,
-  MapTier,
-  MapQuantityBonus,
-  MapRarityBonus,
-  MapPackSizeBonus,
-  GemLevel,
-  Quality,
-  QualityItemBonus,
-  QualitySupportBonus,
-  WeaponPhysicalDamage,
-  WeaponElementalDamage,
-  WeaponChaosDamage,
-  WeaponCriticalChance,
-  WeaponSpeed,
-  WeaponRange,
-  ShieldBlock,
-  ArmourReduction,
-  ArmourEvasion,
-  ArmourEnergyShield,
-  NetTier,
-  GemLevelProgress,
-  BestiaryGenus,
-  BestiaryGroup,
-  BestiaryFamily,
-  JewelRadius,
-  Spirit,
-  SanctumFloors,
-  UltimatumRooms,
-  Notable,
-  HarvestGrowth,
-  MonsterLevel,
-  StoredExperience,
-  StackSize,
-  Durability,
-  AreaLevel,
-  HeistWings,
-  HeistEscapeRoutes,
-  HeistRewardRooms,
-  HeistJobLockpicking,
-  HeistJobBruteForce,
-  HeistJobPerception,
-  HeistJobDemolition,
-  HeistJobCounterThaumaturgy,
-  HeistJobTrapDisarmament,
-  HeistJobAgility,
-  HeistJobDeception,
-  HeistJobEngineering,
-  HeistContractObjective,
-  RitualStoneWorldArea,
-  IncursionTempleRoom,
-  MavenCollectedMaps,
-  UltimatumTrialItemRequirement,
-  UltimatumTrialReward,
-  UltimatumTrialDifficulty,
-  ArmourWard,
-  ArmourAdaptation,
-  QualityGlobalStatsBonus,
-  ClassRequirement,
-  SentinelDroneUses,
-  SentinelDuration,
-  SentinelTagLimit,
-  SentinelEmpowerment,
-  LevelRequirement,
-  StrengthRequirement,
-  DexterityRequirement,
-  IntelligenceRequirement,
-  MapMapItemDropChanceBonus,
-  MapItemsDropCorruptedChance,
-  SanctumResolve,
-  SanctumInspiration,
-  SanctumGold,
-  SanctumMinorBoons,
-  SanctumMajorBoons,
-  SanctumMinorCurses,
-  SanctumMajorCurses,
-  SanctumPacts,
-  CompletionReward,
-  MapConversion,
-  ItemLevel,
-  CorpseTag,
-  MapConversionShaper,
-  MapConversionElder,
-  MapConversionConqueror,
-  MapConversionUnique,
-  MapConversionChargedCompass,
-  MapConversionMavenInvite,
-  MapConversionMemoryLine,
-  ScarabUseLimit, // ScrabUseLimit?
-  MapMapDropBonus,
-  MapScarabDropBonus,
-  MapCurrencyDropBonus,
-  MapDivinationCardDropBonus,
-  ShieldDeflect,
-  TrapToolDamage,
-  TrapToolSpeed,
-  TrapToolDetonationType,
-  WeaponRequirement,
-  WeaponReloadTime,
-  MapPortals,
-  ZanaInfluence,
-  MapGoldQuantityBonus,
-  MapExperienceBonus,
-  MapMagicMonstersQuantityBonus,
-  MapRareMonstersQuantityBonus,
-  ReservationCost,
-  MapKeyWorldArea,
-  RitualStoneUniqueMonsters,
-  RitualStoneOtherMonsters,
+  GemLevel = 5,
+  ItemLevel = 78,
+  MapTier = 1,
+  MapQuantityBonus = 2,
+  MapRarityBonus = 3,
+  MapPackSizeBonus = 4,
+  Quality = 6,
+  WeaponPhysicalDamage = 9,
+  WeaponElementalDamage = 10,
+  WeaponCriticalChance = 12,
+  WeaponSpeed = 13,
+  ShieldBlock = 15,
+  ArmourReduction = 16,
+  ArmourEvasion = 17,
+  ArmourEnergyShield = 18,
+  Spirit = 25,
+  ArmourWard = 54,
+  MapMapItemDropChanceBonus = 66,
+  WeaponReloadTime = 97,
+  MapPortals = 98,
+  MapGoldQuantityBonus = 100,
+  MapMagicMonstersQuantityBonus = 102,
+  MapRareMonstersQuantityBonus = 103,
 }
 
 enum TradeNumberColors {
@@ -294,7 +182,7 @@ interface TradeRequest {
       type_filters?: {
         filters: {
           rarity?: {
-            option?: "nonunique" | "uniquefoil";
+            option?: "normal" | "magic" | "rare" | "nonunique" | "uniquefoil";
           };
           category?: {
             option?: string;
@@ -561,8 +449,7 @@ export interface PricingResult {
   priceAmount: number;
   priceCurrency: string;
   priceCurrencyRank?: number;
-  normalizedPrice?: string;
-  normalizedPriceCurrency?: CoreCurrency;
+  currencyTag?: string;
   isMine: boolean;
   hasNote: boolean;
   isInstantBuyout: boolean;
@@ -570,6 +457,7 @@ export interface PricingResult {
   accountStatus: "offline" | "online" | "afk";
   ign: string;
   displayItem?: DisplayItem;
+  normalBase?: boolean;
   /** Present only for identified rare listings. Empty when trade omits stat IDs. */
   rareStats?: string[];
   inDemand?: boolean;
@@ -1202,21 +1090,6 @@ export function createTradeRequest(
 
   stats = stats.filter((stat) => !INTERNAL_TRADE_IDS.includes(stat.tradeId[0]));
 
-  // if (filters.influences) {
-  //   for (const influence of filters.influences) {
-  //     stats.push({
-  //       disabled: influence.disabled,
-  //       statRef: undefined!,
-  //       text: undefined!,
-  //       tag: undefined!,
-  //       sources: undefined!,
-  //       tradeId: STAT_BY_REF(INFLUENCE_PSEUDO_TEXT[influence.value])!.trade.ids[
-  //         ModifierType.Pseudo
-  //       ]
-  //     })
-  //   }
-  // }
-
   const qAnd = query.stats[0];
   let qNot: TradeStatFilterGroup | null = null;
   for (const stat of stats) {
@@ -1310,7 +1183,7 @@ export async function requestTradeResultList(
     await RateLimiter.waitMulti(RATE_LIMIT_RULES.SEARCH);
 
     const response = await Host.proxy(
-      `${getTradeEndpoint()}/api/trade2/search/${leagueId}`,
+      `${getTradeEndpoint()}/api/trade2/search/${encodeURIComponent(leagueId)}`,
       {
         method: "POST",
         headers: {
@@ -1344,11 +1217,7 @@ export async function requestResults(
   resultIds: string[],
   opts: { accountName: string },
 ): Promise<PricingResult[]> {
-  const { cachedCurrencyByQuery, xchgRateCurrency } = usePoeninja();
-  // Solves cached results showing random incorrect values
-  cache.purgeIfDifferentCurrency(xchgRateCurrency.value?.id);
-
-  let data = cache.get<FetchResult[]>(resultIds);
+  let data = cache.get<FetchResult[]>([queryId, resultIds]);
 
   if (!data) {
     await RateLimiter.waitMulti(RATE_LIMIT_RULES.FETCH);
@@ -1368,7 +1237,7 @@ export async function requestResults(
     }
 
     cache.set<FetchResult[]>(
-      resultIds,
+      [queryId, resultIds],
       data,
       Cache.deriveTtl(...RATE_LIMIT_RULES.SEARCH, ...RATE_LIMIT_RULES.FETCH),
     );
@@ -1382,47 +1251,26 @@ export async function requestResults(
       console.error(e);
     }
 
-    let priceCurrencyRank: PricingResult["priceCurrencyRank"];
-    if (
-      result.listing.price?.currency &&
-      result.listing.price.currency in CONVERT_CURRENCY
-    ) {
-      result.listing.price.currency =
-        CONVERT_CURRENCY[result.listing.price.currency];
-      if (result.listing.price.currency[0] === "G") {
-        priceCurrencyRank = 2;
-      } else if (result.listing.price.currency[0] === "P") {
-        priceCurrencyRank = 3;
-      }
-    }
-
-    const query = getCurrencyDetailsId(
-      result.listing.price?.currency ?? "no price",
-    );
-    const normalizedCurrency = cachedCurrencyByQuery(
-      query,
-      result.listing.price?.amount ?? 0,
-    );
-    const normalizedPrice =
-      normalizedCurrency !== undefined
-        ? displayRounding(normalizedCurrency.min)
+    const currencyTag = result.listing.price?.currency ?? "no price";
+    const currency = CONVERT_CURRENCY[currencyTag] ?? currencyTag;
+    const priceCurrencyRank = currency.startsWith("G. ")
+      ? 2
+      : currency.startsWith("P. ")
+        ? 3
         : undefined;
-    const normalizedPriceCurrency =
-      normalizedCurrency?.currency !== "div"
-        ? xchgRateCurrency.value
-        : DivCurrency;
-
     return {
       id: result.id,
       itemLevel:
-        result.item.properties?.find((prop) => prop.type === 78)
-          ?.values[0][0] ?? String(result.item.ilvl),
+        result.item.properties?.find(
+          (prop) => prop.type === TradePropType.ItemLevel,
+        )?.values[0][0] ?? String(result.item.ilvl),
       stackSize: result.item.stackSize,
       corrupted: result.item.corrupted,
       quality: result.item.properties?.find((prop) => prop.type === 6)
         ?.values[0][0],
-      level: result.item.properties?.find((prop) => prop.type === 5)
-        ?.values[0][0],
+      level: result.item.properties?.find(
+        (prop) => prop.type === TradePropType.GemLevel,
+      )?.values[0][0],
       gemSockets: result.item.gemSockets?.length
         ? result.item.gemSockets?.length
         : result.item.socketedItems
@@ -1435,10 +1283,9 @@ export async function requestResults(
           style: "short",
         }) ?? "",
       priceAmount: result.listing.price?.amount ?? 0,
-      priceCurrency: result.listing.price?.currency ?? "no price",
+      priceCurrency: currency,
       priceCurrencyRank,
-      normalizedPrice,
-      normalizedPriceCurrency,
+      currencyTag,
       hasNote: result.item.note != null,
       isMine: result.listing.account.name === opts.accountName,
       isInstantBuyout: result.listing.fee != null,
@@ -1450,6 +1297,9 @@ export async function requestResults(
           : "online"
         : "offline",
       displayItem,
+      normalBase:
+        result.item.rarity === ItemRarity.Normal ||
+        result.item.frameType === DisplayFrameType.Normal,
       rareStats:
         result.item.identified !== false &&
         (result.item.rarity === ItemRarity.Rare ||
@@ -1484,27 +1334,6 @@ function tradeIdToQuery(id: string, stat: StatFilter) {
   if (stat.option != null) {
     tradeId += `|${stat.option.value}`;
   }
-
-  // NOTE: poe1 overrides, leaving until any for poe2 are added
-  // fixes Corrupted Implicit "Bleeding cannot be inflicted on you"
-  // if (id === "implicit.stat_1901158930") {
-  //   if (stat.roll?.value === 100) {
-  //     roll = undefined; // stat semantic type is flag
-  //   }
-  //   // fixes "Cannot be Poisoned" from Essence
-  // } else if (id === "explicit.stat_3835551335") {
-  //   if (stat.roll?.value === 100) {
-  //     roll = undefined; // stat semantic type is flag
-  //   }
-  //   // fixes "Instant Recovery" on Flasks
-  // } else if (id.endsWith("stat_1526933524")) {
-  //   if (stat.roll?.value === 100) {
-  //     roll = undefined; // stat semantic type is flag
-  //   }
-  //   // fixes Delve "Reservation Efficiency of Skills"
-  // } else if (id.endsWith("stat_1269219558")) {
-  //   roll = { ...roll!, tradeInvert: !roll!.tradeInvert };
-  // }
 
   return {
     id: tradeId,

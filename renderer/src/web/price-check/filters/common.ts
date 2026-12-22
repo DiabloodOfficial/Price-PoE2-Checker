@@ -32,12 +32,7 @@ export function likelyFinishedItem(item: ParsedItem) {
 export function hasCraftingValue(item: ParsedItem) {
   return (
     itemIsModifiable(item) &&
-    // Base useful crafting item (synth and influence not in poe2 yet though)
-    (item.isSynthesised ||
-      item.isFractured ||
-      item.influences.length ||
-      // Clusters (deprecated)
-      item.category === ItemCategory.ClusterJewel ||
+    (item.isFractured ||
       // Jewels
       (item.category === ItemCategory.Jewel &&
         item.rarity === ItemRarity.Magic) ||

@@ -33,10 +33,7 @@ export function apiToSatisfySearch(
   }
 
   if (filters.stackSize) {
-    if (
-      item.category === ItemCategory.DivinationCard ||
-      item.category === ItemCategory.Map
-    ) {
+    if (item.category === ItemCategory.Map) {
       return filters.stackSize.disabled ? "trade" : "bulk";
     }
   }

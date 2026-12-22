@@ -58,7 +58,7 @@
           </button>
         </div>
         <div class="mb-px1 flex gap-x-2 px-2 py-1">
-          <span>{{ t(":heist_target") }}</span>
+          <span>{{ t(":item_type") }}</span>
           <div class="flex gap-x-1">
             <button
               :class="{ border: typeFilter === 'gem' }"
@@ -127,17 +127,14 @@
 
 <script lang="ts">
 import { ref } from "vue";
-import { distance } from "fastest-levenshtein";
 import {
   BaseType,
   ITEM_BY_TRANSLATED,
-  CLIENT_STRINGS as _$,
   GEM_NS_NAMES,
   UNIQUE_NS_NAMES,
   ITEM_NS_NAMES,
 } from "@/assets/data";
 import { AppConfig } from "@/web/Config";
-import { CurrencyValue } from "@/web/background/Prices";
 import type { WidgetSpec } from "../overlay/interfaces";
 import { ItemSearchWidget } from "./widget.js";
 
@@ -158,7 +155,6 @@ export default {
           x: 10,
           y: 20,
         },
-        ocrGemsKey: null,
       };
     },
   } satisfies WidgetSpec,
@@ -167,8 +163,6 @@ export default {
 interface SelectedItem {
   info: BaseType;
   discr?: string;
-  chaos?: number;
-  price?: CurrencyValue;
 }
 
 function useSelectedItems() {
@@ -185,9 +179,6 @@ function useSelectedItems() {
 
     if (items.value.length < 5) {
       items.value.push(newItem);
-      items.value.sort((a, b) => {
-        return (b.chaos ?? 0) - (a.chaos ?? 0);
-      });
     } else {
       items.value = [newItem];
     }
@@ -231,35 +222,6 @@ function findItems(opts: {
   }
   return out;
 }
-
-function fuzzyFindHeistGem(badStr: string) {
-  badStr = badStr.toLowerCase();
-
-  const qualities = [
-    ["Anomalous", _$.QUALITY_ANOMALOUS.toString().slice(2, -2)],
-    ["Divergent", _$.QUALITY_DIVERGENT.toString().slice(2, -2)],
-    ["Phantasmal", _$.QUALITY_PHANTASMAL.toString().slice(2, -2)],
-  ];
-
-  let bestMatch: { name: string; altQuality: string };
-  let minDist = Infinity;
-  for (const name of GEM_NS_NAMES()) {
-    for (const [altQuality, reStr] of qualities) {
-      const exactStr = reStr.replace("(.*)", name).toLowerCase();
-      if (Math.abs(exactStr.length - badStr.length) > 5) {
-        continue;
-      }
-
-      const dist = distance(badStr, exactStr);
-      if (dist < minDist) {
-        bestMatch = { name, altQuality };
-        if (dist === 0) return bestMatch;
-        minDist = dist;
-      }
-    }
-  }
-  return bestMatch!;
-}
 </script>
 
 <script setup lang="ts">
@@ -290,20 +252,26 @@ nextTick(() => {
 });
 
 const searchValue = shallowRef("");
-const { items: starred, addItem, clearItems } = useSelectedItems();
+const { items: selectedItems, addItem, clearItems } = useSelectedItems();
+const starred = computed(() =>
+  selectedItems.value
+    .map(({ info, discr }) => {
+      const price = findPriceByQuery({
+        ns: info.namespace,
+        name: info.refName,
+        variant: info.unique?.base,
+      });
+      return {
+        info,
+        discr,
+        price: price ? autoCurrency(price.primaryValue) : undefined,
+        value: price?.primaryValue ?? 0,
+      };
+    })
+    .sort((a, b) => b.value - a.value),
+);
 
 const typeFilter = shallowRef<"gem" | "unique" | "base_item">("base_item");
-
-Host.onEvent("MAIN->CLIENT::ocr-text", (e) => {
-  if (e.target !== "heist-gems") return;
-
-  for (const para of e.paragraphs) {
-    const res = fuzzyFindHeistGem(para);
-    selectItem(ITEM_BY_TRANSLATED("GEM", res.name)![0], {
-      withTimeout: true,
-    });
-  }
-});
 
 function selectItem(
   item: BaseType,
@@ -311,24 +279,7 @@ function selectItem(
 ) {
   queuePricesFetch();
 
-  let price: ReturnType<typeof findPriceByQuery>;
-  if (opts?.unique) {
-    price = findPriceByQuery({
-      ns: item.namespace,
-      name: item.refName,
-      variant: item.unique!.base,
-    });
-  } else {
-    price = findPriceByQuery({
-      ns: item.namespace,
-      name: item.refName,
-    });
-  }
-  const isAdded = addItem({
-    info: item,
-    chaos: price?.primaryValue,
-    price: price != null ? autoCurrency(price.primaryValue) : undefined,
-  });
+  const isAdded = addItem({ info: item, discr: item.unique?.base });
   if (isAdded && opts?.withTimeout) {
     showTimeout.value?.reset();
     props.config.wmFlags = [];

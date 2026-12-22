@@ -1,5 +1,5 @@
 import { BaseType } from "@/assets/data";
-import { ItemCategory, ItemInfluence, ItemRarity, ParsedItem } from "@/parser";
+import { ItemCategory, ItemRarity, ParsedItem } from "@/parser";
 import { ParsedModifier } from "@/parser/advanced-mod-desc";
 import { StatCalculated, ModifierType } from "@/parser/modifiers";
 import { EditorItem } from "@/parser/ParsedItem";
@@ -53,10 +53,8 @@ export class TestItem implements ParsedItem {
   isCorrupted?: { twice?: boolean };
   isUnmodifiable?: boolean | undefined;
   isMirrored?: boolean | undefined;
-  influences: ItemInfluence[] = [];
   logbookAreaMods?: ParsedModifier[][] | undefined;
   sentinelCharge?: number | undefined;
-  isSynthesised?: boolean | undefined;
   isFractured?: boolean | undefined;
   isVeiled?: boolean | undefined;
   isFoil?: boolean | undefined;

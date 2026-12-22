@@ -1,7 +1,7 @@
 import type { RateLimiter } from "./RateLimiter";
 import hash from "object-hash";
 
-const CACHE_TTL = 300;
+const CACHE_TTL = 60;
 
 export class Cache {
   private cached = new Map<string, unknown>();

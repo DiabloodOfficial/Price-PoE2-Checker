@@ -47,7 +47,6 @@ describe("[e2e] parseModifiers", () => {
         newMods: [],
         statsByType: [],
         unknownModifiers: [],
-        influences: [],
         info: testItem.info,
         rawText: undefined!,
       };
@@ -139,7 +138,6 @@ describe("[e2e] parseModifiers", () => {
         newMods: [],
         statsByType: [],
         unknownModifiers: [],
-        influences: [],
         info: testItem.info,
         rawText: undefined!,
       };

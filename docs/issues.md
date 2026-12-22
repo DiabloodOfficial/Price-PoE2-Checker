@@ -31,8 +31,6 @@ title: Common issues
 
 - 🔥[There are no stats to select from when price checking](/no-item-mods)
 - [Failed to load leagues](/failed-load-leagues)
-- [How to remove the stopwatch in center of screen?](https://github.com/SnosMe/awakened-poe-trade/issues/219)
-- [Sends a whisper when doing price-check](https://github.com/SnosMe/awakened-poe-trade/issues/178)
 
 ## PoE2
 
@@ -42,10 +40,7 @@ title: Common issues
 ## Windows
 
 - 🔥[Nothing happens when I try to price check](/nothing-happens)
-- [Can't open settings via tray icon when game is active](https://github.com/SnosMe/awakened-poe-trade/issues/265)
 
 ## Linux
 
-- [Tray icon is not shown](https://github.com/SnosMe/awakened-poe-trade/issues/106)
-- 🔥[Screen is black](https://github.com/SnosMe/awakened-poe-trade/issues/185)
 - [Some issues with running in Wayland](https://github.com/Kvan7/Exiled-Exchange-2/issues/673)

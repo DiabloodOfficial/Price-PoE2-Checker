@@ -18,7 +18,7 @@ describe("Weapon prop tests", () => {
     const item: ParsedItem = {
       ...createTestItem(),
       isUnidentified: false,
-      category: ItemCategory.FishingRod,
+      category: ItemCategory.Bow,
     };
 
     const ctx = {
@@ -36,7 +36,7 @@ describe("Weapon prop tests", () => {
     const item: ParsedItem = {
       ...createTestItem(),
       isUnidentified: false,
-      category: ItemCategory.FishingRod,
+      category: ItemCategory.Bow,
       weaponAS: 1.0,
       weaponCRIT: 4,
       weaponPHYSICAL: 100,
@@ -69,7 +69,7 @@ describe("Weapon prop tests", () => {
     const item: ParsedItem = {
       ...createTestItem(),
       isUnidentified: false,
-      category: ItemCategory.FishingRod,
+      category: ItemCategory.Bow,
       weaponCRIT: 15.95,
       statsByType: [
         makeCalcStat("#% to Critical Hit Chance", 4.95, {
@@ -95,7 +95,7 @@ describe("Weapon prop tests", () => {
     const item: ParsedItem = {
       ...createTestItem(),
       isUnidentified: false,
-      category: ItemCategory.FishingRod,
+      category: ItemCategory.Bow,
       weaponAS: 1.35,
       statsByType: [
         makeCalcStat("#% increased Attack Speed", 15, {

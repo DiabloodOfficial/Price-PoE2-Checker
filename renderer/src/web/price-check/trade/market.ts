@@ -66,6 +66,7 @@ type Listing = Pick<
   | "gone"
   | "priceAmount"
   | "priceCurrency"
+  | "normalBase"
   | "rareStats"
   | "accountStatus"
   | "isInstantBuyout"
@@ -116,11 +117,15 @@ function analyzeCurrency(currency: string, quotes: Map<string, Quote>) {
   };
 }
 
-export function analyzeListings(results: Listing[], target: string[]) {
+export function analyzeListings(
+  results: Listing[],
+  target: string[],
+  normalBase = false,
+) {
   const groups = new Map<string, Map<string, Quote>>();
   for (const row of results) {
     if (
-      row.rareStats === undefined ||
+      (normalBase ? !row.normalBase : row.rareStats === undefined) ||
       row.gone ||
       row.isMine ||
       (!row.isInstantBuyout && row.accountStatus === "offline") ||

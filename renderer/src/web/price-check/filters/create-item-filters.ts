@@ -13,16 +13,9 @@ import {
 } from "@/parser/meta";
 import { maxUsefulItemLevel } from "./common";
 
-export const SPECIAL_SUPPORT_GEM = [
-  "Empower Support",
-  "Enlighten Support",
-  "Enhance Support",
-];
-
 const CATEGORIES_WITH_USEFUL_QUALITY = new Set([
   ItemCategory.Flask,
   ItemCategory.Charm,
-  ItemCategory.Tincture,
   ...WEAPON,
   ...ARMOUR,
 ]);
@@ -65,13 +58,6 @@ export function createFilters(
   if (item.category === ItemCategory.Currency && item.trials) {
     return createTrialsFilters(item, filters, opts);
   }
-  if (item.category === ItemCategory.CapturedBeast) {
-    filters.searchExact = {
-      baseType: item.info.name,
-      baseTypeTrade: item.info.refName, // NOTE: always English on trade
-    };
-    return filters;
-  }
   if (item.stackSize || tradeTag(item)) {
     filters.stackSize = {
       value: item.stackSize?.value || 1,
@@ -82,54 +68,11 @@ export function createFilters(
       ),
     };
   }
-  if (item.category === ItemCategory.Invitation) {
+  if (item.category === ItemCategory.Currency) {
     filters.searchExact = {
       baseType: item.info.name,
       baseTypeTrade: t(opts, item.info),
     };
-    return filters;
-  }
-  if (item.category === ItemCategory.MetamorphSample) {
-    filters.searchExact = {
-      baseType: item.info.name,
-      baseTypeTrade: t(opts, item.info),
-    };
-    filters.itemLevel = {
-      value: item.itemLevel!,
-      disabled: false,
-    };
-    return filters;
-  }
-  if (
-    item.category === ItemCategory.DivinationCard ||
-    item.category === ItemCategory.Currency ||
-    item.info.refName === "Charged Compass"
-  ) {
-    filters.searchExact = {
-      baseType: item.info.name,
-      baseTypeTrade: t(opts, item.info),
-    };
-    if (item.info.refName === "Chronicle of Atzoatl") {
-      filters.areaLevel = {
-        value: floorToBracket(item.areaLevel!, [1, 68, 73, 75, 78, 80]),
-        disabled: false,
-      };
-    }
-    if (
-      item.info.refName === "Mirrored Tablet" ||
-      item.info.refName === "Forbidden Tome"
-    ) {
-      filters.areaLevel = {
-        value: item.areaLevel!,
-        disabled: false,
-      };
-    }
-    if (item.info.refName === "Filled Coffin") {
-      filters.itemLevel = {
-        value: item.itemLevel!,
-        disabled: false,
-      };
-    }
     return filters;
   }
 
@@ -152,10 +95,6 @@ export function createFilters(
       };
     }
 
-    if (item.mapBlighted) {
-      filters.mapBlighted = { value: item.mapBlighted };
-    }
-
     filters.mapTier = {
       value: item.mapTier!,
       disabled: false,
@@ -171,27 +110,6 @@ export function createFilters(
       value: item.areaLevel!,
       disabled: false,
     };
-  } else if (item.category === ItemCategory.HeistBlueprint) {
-    filters.searchRelaxed = {
-      category: item.category,
-      disabled: true, // TODO: blocked by https://www.pathofexile.com/forum/view-thread/3109852
-    };
-    filters.searchExact = {
-      baseType: item.info.name,
-      baseTypeTrade: t(opts, item.info),
-    };
-
-    filters.areaLevel = {
-      value: item.areaLevel!,
-      disabled: false,
-    };
-
-    if (item.heist?.wingsRevealed) {
-      filters.heistWingsRevealed = {
-        value: item.heist.wingsRevealed,
-        disabled: false,
-      };
-    }
   } else if (item.rarity === ItemRarity.Unique && item.info.unique) {
     filters.searchExact = {
       name: item.info.name,
@@ -213,7 +131,6 @@ export function createFilters(
       };
     } else if (item.category && CATEGORY_TO_TRADE_ID.has(item.category)) {
       if (
-        item.category === ItemCategory.ClusterJewel ||
         item.category === ItemCategory.Charm ||
         item.category === ItemCategory.SanctumRelic
       ) {
@@ -224,13 +141,6 @@ export function createFilters(
         disabled,
       };
     }
-  }
-
-  if (item.sentinelCharge != null) {
-    filters.sentinelCharge = {
-      value: item.sentinelCharge,
-      disabled: false,
-    };
   }
 
   if (item.quality) {
@@ -310,8 +220,7 @@ export function createFilters(
   const forAdornedJewel =
     item.rarity === ItemRarity.Magic &&
     // item.isCorrupted && -- let the buyer corrupt
-    (item.category === ItemCategory.Jewel ||
-      item.category === ItemCategory.AbyssJewel);
+    item.category === ItemCategory.Jewel;
 
   if (
     !item.isUnmodifiable &&
@@ -381,74 +290,21 @@ export function createFilters(
     filters.foil = { disabled: true };
   }
 
-  if (item.influences.length && item.influences.length <= 2) {
-    filters.influences = item.influences.map((influence) => ({
-      value: influence,
-      disabled: !opts.exact,
-    }));
-  }
-
   if (item.itemLevel) {
     if (
       maxUsefulItemLevel(item.category) !== 1 &&
       item.rarity !== ItemRarity.Unique &&
       item.category !== ItemCategory.Map &&
-      item.category !== ItemCategory.HeistBlueprint &&
-      item.category !== ItemCategory.HeistContract &&
-      item.category !== ItemCategory.MemoryLine &&
       item.info.refName !== "Expedition Logbook"
     ) {
-      if (item.category === ItemCategory.ClusterJewel) {
-        filters.itemLevel = {
-          value: floorToBracket(item.itemLevel, [1, 50, 68, 75, 84]),
-          max: ceilToBracket(item.itemLevel, [100, 74, 67, 49]),
-          disabled: !opts.exact,
-        };
-      } else {
-        // TODO limit level by item type
-        filters.itemLevel = {
-          value: Math.min(item.itemLevel, maxUsefulItemLevel(item.category)),
-          disabled:
-            !opts.exact ||
-            item.category === ItemCategory.Flask ||
-            item.category === ItemCategory.Charm,
-        };
-      }
-    }
-
-    if (item.rarity === ItemRarity.Unique) {
-      if (item.isUnidentified && item.info.refName === "Watcher's Eye") {
-        filters.itemLevel = {
-          value: item.itemLevel,
-          disabled: false,
-        };
-      }
-
-      if (
-        item.itemLevel >= 75 &&
-        [
-          "Agnerod",
-          "Agnerod East",
-          "Agnerod North",
-          "Agnerod South",
-          "Agnerod West",
-        ].includes(item.info.refName)
-      ) {
-        // https://pathofexile.gamepedia.com/The_Vinktar_Square
-        const normalizedLvl =
-          item.itemLevel >= 82
-            ? 82
-            : item.itemLevel >= 80
-              ? 80
-              : item.itemLevel >= 78
-                ? 78
-                : 75;
-
-        filters.itemLevel = {
-          value: normalizedLvl,
-          disabled: false,
-        };
-      }
+      // TODO limit level by item type
+      filters.itemLevel = {
+        value: Math.min(item.itemLevel, maxUsefulItemLevel(item.category)),
+        disabled:
+          !opts.exact ||
+          item.category === ItemCategory.Flask ||
+          item.category === ItemCategory.Charm,
+      };
     }
   }
 
@@ -533,22 +389,6 @@ function createGemFilters(
       filters.quality = {
         value: item.quality,
         disabled: item.quality < 20,
-      };
-    }
-
-    return filters;
-  }
-
-  if (SPECIAL_SUPPORT_GEM.includes(item.info.refName)) {
-    filters.gemLevel = {
-      value: item.gemLevel!,
-      disabled: item.gemLevel! < 3,
-    };
-
-    if (item.isCorrupted && item.quality) {
-      filters.quality = {
-        value: item.quality,
-        disabled: true,
       };
     }
 
@@ -699,18 +539,6 @@ export function floorToBracket(value: number, brackets: readonly number[]) {
   let prev = brackets[0];
   for (const num of brackets) {
     if (num > value) {
-      return prev;
-    } else {
-      prev = num;
-    }
-  }
-  return prev;
-}
-
-function ceilToBracket(value: number, brackets: readonly number[]) {
-  let prev = brackets[0];
-  for (const num of brackets) {
-    if (num < value) {
       return prev;
     } else {
       prev = num;

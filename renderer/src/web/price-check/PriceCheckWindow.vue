@@ -54,6 +54,13 @@
         <div v-else class="w-8" />
       </AppTitleBar>
       <div class="layout-column min-h-0 grow bg-gray-800">
+        <button
+          v-if="suggestedLeague"
+          class="btn mx-4 mt-2 text-sm text-yellow-400"
+          @click="openLeagueSelection"
+        >
+          {{ t("market.switch_league", { league: suggestedLeague.text }) }}
+        </button>
         <background-info />
         <check-position-circle
           v-if="showCheckPos"
@@ -87,6 +94,7 @@
           />
           <checked-item
             v-if="isLeagueSelected"
+            :key="title"
             :item="item.value"
             :advanced-check="advancedCheck"
           />
@@ -139,7 +147,7 @@ import {
   provide,
   ref,
 } from "vue";
-import { Result, ok, err } from "neverthrow";
+import { Result, ok } from "neverthrow";
 import { useI18n } from "vue-i18n";
 import UiErrorBox from "@/web/ui/UiErrorBox.vue";
 import UiPopover from "@/web/ui/Popover.vue";
@@ -147,9 +155,9 @@ import CheckedItem from "./CheckedItem.vue";
 import BackgroundInfo from "./BackgroundInfo.vue";
 import { MainProcess, Host } from "@/web/background/IPC";
 import { usePoeninja } from "../background/Prices";
-import { useLeagues } from "@/web/background/Leagues";
+import { challengeLeague, useLeagues } from "@/web/background/Leagues";
 import { AppConfig } from "@/web/Config";
-import { ItemCategory, ItemRarity, parseClipboard, ParsedItem } from "@/parser";
+import { parseClipboard, ParsedItem } from "@/parser";
 import RelatedItems from "./related-items/RelatedItems.vue";
 import RateLimiterState from "./trade/RateLimiterState.vue";
 import UnidentifiedResolver from "./unidentified-resolver/UnidentifiedResolver.vue";
@@ -196,7 +204,6 @@ export default defineComponent({
         showSeller: false,
         searchStatRange: 10,
         showCursor: true,
-        requestPricePrediction: false,
         // New Settings EE2
         defaultAllSelected: false,
         itemHoverTooltip: "keybind",
@@ -306,32 +313,25 @@ export default defineComponent({
     });
 
     function handleItemPaste(e: { clipboard: string; item: ParsedItem }) {
-      const newItem = (e.item ? ok(e.item) : parseClipboard(e.clipboard))
-        .andThen((item) =>
-          (item.category === ItemCategory.HeistContract &&
-            item.rarity !== ItemRarity.Unique) ||
-          (item.category === ItemCategory.Sentinel &&
-            item.rarity !== ItemRarity.Unique)
-            ? err("item.unknown")
-            : ok(item),
-        )
-        .mapErr((err) => {
-          if (err.startsWith("item.wrong_language")) {
-            const [errName, gameLang, eeLang] = err.split("|");
-            return {
-              name: `${errName}`,
-              message: `${errName}_help`,
-              rawText: e.clipboard,
-              format: [gameLang, eeLang],
-            };
-          }
-
+      const newItem = (
+        e.item ? ok(e.item) : parseClipboard(e.clipboard)
+      ).mapErr((err) => {
+        if (err.startsWith("item.wrong_language")) {
+          const [errName, gameLang, eeLang] = err.split("|");
           return {
-            name: `${err}`,
-            message: `${err}_help`,
+            name: `${errName}`,
+            message: `${errName}_help`,
             rawText: e.clipboard,
+            format: [gameLang, eeLang],
           };
-        });
+        }
+
+        return {
+          name: `${err}`,
+          message: `${err}_help`,
+          rawText: e.clipboard,
+        };
+      });
       performance.mark("price-check-parse-end");
       return newItem;
     }
@@ -445,6 +445,11 @@ export default defineComponent({
       handleIdentification,
       overlayKey,
       isLeagueSelected,
+      suggestedLeague: computed(() =>
+        leagues.selectedId.value === "Standard"
+          ? challengeLeague(leagues.list.value)
+          : undefined,
+      ),
       openLeagueSelection,
     };
   },

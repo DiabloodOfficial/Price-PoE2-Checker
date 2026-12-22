@@ -19,12 +19,10 @@ import {
   StatFilterRoll,
 } from "./interfaces";
 import { filterPseudo } from "./pseudo";
-import { applyRules as applyAtzoatlRules } from "./pseudo/atzoatl-rules";
-import { applyRules as applyMirroredTabletRules } from "./pseudo/reflection-rules";
 import { applyRules as applyMissingFracturedRules } from "./pseudo/missing-fractured-rules";
 import { filterItemProp, filterBasePercentile } from "./pseudo/item-property";
 import { decodeOils, applyAnointmentRules } from "./pseudo/anointments";
-import { StatBetter, CLIENT_STRINGS, CATALYST_TYPES } from "@/assets/data";
+import { StatBetter, CATALYST_TYPES } from "@/assets/data";
 import { explicitModifierCount, maxUsefulItemLevel } from "./common";
 import { getMaxSockets } from "@/parser/Parser";
 import { findAndResolveByRef, statToNotFilter } from "./pseudo/utils";
@@ -54,12 +52,7 @@ export function createExactStatFilters(
     searchInRange = 0;
   }
 
-  if (item.mapBlighted || item.category === ItemCategory.Invitation) return [];
-  if (
-    item.isUnidentified &&
-    item.rarity === ItemRarity.Unique &&
-    !item.isSynthesised
-  ) {
+  if (item.isUnidentified && item.rarity === ItemRarity.Unique) {
     // want implicit here
 
     return statsByType
@@ -82,21 +75,11 @@ export function createExactStatFilters(
     ModifierType.Skill,
   ];
 
-  if (
-    !item.influences.length &&
-    !item.isFractured &&
-    item.category !== ItemCategory.Tincture
-  ) {
+  if (!item.isFractured) {
     keepByType.push(ModifierType.Implicit);
   }
 
-  if (
-    (item.rarity === ItemRarity.Magic || item.rarity === ItemRarity.Rare) &&
-    item.category !== ItemCategory.ClusterJewel &&
-    item.category !== ItemCategory.HeistContract &&
-    item.category !== ItemCategory.HeistBlueprint &&
-    item.category !== ItemCategory.Sentinel
-  ) {
+  if (item.rarity === ItemRarity.Magic || item.rarity === ItemRarity.Rare) {
     keepByType.push(ModifierType.Explicit);
   }
 
@@ -136,15 +119,6 @@ export function createExactStatFilters(
         filter.hidden = "filters.hide_for_map";
       }
     }
-    return ctx.filters;
-  }
-
-  if (item.info.refName === "Chronicle of Atzoatl") {
-    applyAtzoatlRules(ctx.filters);
-    return ctx.filters;
-  }
-  if (item.info.refName === "Mirrored Tablet") {
-    applyMirroredTabletRules(ctx.filters);
     return ctx.filters;
   }
 
@@ -225,14 +199,11 @@ export function createExactStatFilters(
     });
   }
 
-  if (item.category === ItemCategory.ClusterJewel) {
-    applyClusterJewelRules(ctx.filters);
-  } else if (item.category === ItemCategory.Flask) {
+  if (item.category === ItemCategory.Flask) {
     applyFlaskRules(ctx.filters);
   } else if (item.category === ItemCategory.Crossbow) {
     applyCrossbowRules(ctx, item.info.refName === "Trarthan Cannon", true);
   } else if (
-    item.category === ItemCategory.MemoryLine ||
     item.category === ItemCategory.SanctumRelic ||
     item.category === ItemCategory.Charm ||
     item.category === ItemCategory.Relic
@@ -391,10 +362,7 @@ export function calculatedStatToFilter(
   const { stat, sources, type } = calc;
   let filter: StatFilter;
 
-  const roll = statSourcesTotal(
-    calc.sources,
-    item.info.refName === "Mirrored Tablet" ? "max" : "sum",
-  );
+  const roll = statSourcesTotal(calc.sources, "sum");
   const translation = translateStatWithRoll(calc, roll);
 
   if (stat.trade.option) {
@@ -434,11 +402,7 @@ export function calculatedStatToFilter(
   };
 
   if (type === ModifierType.Implicit) {
-    if (sources.some((s) => s.modifier.info.generation === "eldritch")) {
-      filter.tag = FilterTag.Eldritch;
-    } else if (item.isSynthesised) {
-      filter.tag = FilterTag.Synthesised;
-    } else if (
+    if (
       item.info.unique?.base.startsWith("Runemastered") &&
       item.info.unique?.fixedStats
     ) {
@@ -460,25 +424,6 @@ export function calculatedStatToFilter(
       if (!fixedStats.includes(filter.statRef)) {
         filter.tag = FilterTag.Variant;
       }
-    } else if (
-      sources.some((s) =>
-        CLIENT_STRINGS.DELVE_MODS.includes(s.modifier.info.name!),
-      )
-    ) {
-      filter.tag = FilterTag.Delve;
-    } else if (
-      sources.some((s) =>
-        CLIENT_STRINGS.VEILED_MODS.includes(s.modifier.info.name!),
-      )
-    ) {
-      // can't drop from ground, so don't show
-      // filter.tag = FilterTag.Unveiled
-    } else if (
-      sources.some((s) =>
-        CLIENT_STRINGS.INCURSION_MODS.includes(s.modifier.info.name!),
-      )
-    ) {
-      filter.tag = FilterTag.Incursion;
     }
   } else if (type === ModifierType.Enchant) {
     if (sources.some((s) => s.modifier.info.generation === "corrupted")) {
@@ -667,12 +612,7 @@ function filterAdjustmentForNegate(roll: NonNullable<StatFilter["roll"]>) {
 export function finalFilterTweaks(ctx: FiltersCreationContext) {
   const { item } = ctx;
 
-  if (
-    item.category === ItemCategory.ClusterJewel &&
-    item.rarity !== ItemRarity.Unique
-  ) {
-    applyClusterJewelRules(ctx.filters);
-  } else if (item.category === ItemCategory.Flask) {
+  if (item.category === ItemCategory.Flask) {
     applyFlaskRules(ctx.filters);
   }
 
@@ -803,39 +743,6 @@ export function finalFilterTweaks(ctx: FiltersCreationContext) {
     );
     if (countVisible <= 3) {
       enableAllFilters(ctx.filters);
-    }
-  }
-}
-
-function applyClusterJewelRules(filters: StatFilter[]) {
-  for (const filter of filters) {
-    if (filter.statRef === "# Added Passive Skills are Jewel Sockets") {
-      filter.hidden = "filters.hide_const_roll";
-      filter.disabled = true;
-    }
-
-    // https://www.poewiki.net/wiki/Cluster_Jewel#Optimal_passive_skill_amounts
-    if (filter.statRef === "Adds # Passive Skills") {
-      filter.disabled = false;
-
-      // 4 is [_, 5]
-      if (filter.roll!.value === 4) {
-        filter.roll!.max = 5;
-        // 5 is [5, 5]
-      } else if (filter.roll!.value === 5) {
-        filter.roll!.min = filter.roll!.default.min;
-        // 3, 6, 10, 11, 12 are [n, _]
-      } else if (
-        filter.roll!.value === 3 ||
-        filter.roll!.value === 6 ||
-        filter.roll!.value === 10 ||
-        filter.roll!.value === 11 ||
-        filter.roll!.value === 12
-      ) {
-        filter.roll!.min = filter.roll!.default.min;
-        filter.roll!.max = undefined;
-      }
-      // else 2, 8, 9 are [_ , n]
     }
   }
 }

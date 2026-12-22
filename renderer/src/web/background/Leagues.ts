@@ -18,6 +18,14 @@ interface League {
   text: string;
 }
 
+export function challengeLeague(leagues: readonly TradeLeague[]) {
+  return leagues.find(
+    ({ id }) =>
+      !/^(?:Standard|Hardcore|Early Access|HC(?: |$)|SSF|Ruthless)/i.test(id) &&
+      !isPrivateLeague(id),
+  );
+}
+
 export const useLeagues = createGlobalState(() => {
   const isLoading = shallowRef(false);
   const error = shallowRef<string | null>(null);
@@ -33,8 +41,9 @@ export const useLeagues = createGlobalState(() => {
   });
 
   const selected = computed(() => {
+    if (!tradeLeagues.value.length) return undefined;
     const { leagueId } = AppConfig();
-    if (!tradeLeagues.value || !leagueId) return undefined;
+    if (!leagueId) return undefined;
     const listed = tradeLeagues.value.find((league) => league.id === leagueId);
     return {
       id: leagueId,
@@ -63,13 +72,11 @@ export const useLeagues = createGlobalState(() => {
         (league) => league.id === selectedId.value,
       );
       if (!leagueIsAlive && !isPrivateLeague(selectedId.value ?? "")) {
-        if (tradeLeagues.value.length > 2) {
-          const TMP_CHALLENGE = 2;
-          selectedId.value = tradeLeagues.value[TMP_CHALLENGE].id;
-        } else {
-          const STANDARD = 0;
-          selectedId.value = tradeLeagues.value[STANDARD].id;
-        }
+        selectedId.value = (
+          challengeLeague(tradeLeagues.value) ??
+          tradeLeagues.value.find((l) => l.id === "Standard") ??
+          tradeLeagues.value[0]
+        )?.id;
       }
     } catch (e) {
       error.value = (e as Error).message;

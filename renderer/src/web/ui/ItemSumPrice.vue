@@ -8,19 +8,19 @@
       maxText
     }}</span>
     <span
-      v-if="!currencyText"
+      v-if="currency && !currencyText"
       class="font-sans"
       :class="{ [$style.golden]: isValuable }"
     >
       ×</span
     >
-    <span v-else :class="{ [$style.golden]: isValuable }"
+    <span v-else-if="currency" :class="{ [$style.golden]: isValuable }"
       >&nbsp;{{ currency }}</span
     >
   </div>
   <div
     class="flex h-8 w-8 shrink-0 items-center justify-center"
-    v-if="!currencyText"
+    v-if="currency && !currencyText"
   >
     <img
       v-if="currency === 'div'"
@@ -62,64 +62,35 @@ export default defineComponent({
     },
   },
   setup(props) {
-    const { findPriceByQuery, autoCurrency, xchgRate } = usePoeninja();
-
-    const sumPriceMin = computed(() => {
-      const primary = props.items.reduce((sum, augment) => {
-        if (!augment) return sum;
-        const price = findPriceByQuery({
-          ns: "ITEM",
-          name: augment.refName,
-        });
-        if (!price) return sum;
-        return sum + price.primaryValue;
-      }, 0);
-      return autoCurrency(primary);
+    const { findPriceByQuery, autoCurrency } = usePoeninja();
+    function total(items: Array<BaseType | null>) {
+      let sum = 0;
+      for (const item of items) {
+        if (!item) continue;
+        const price = findPriceByQuery({ ns: "ITEM", name: item.refName });
+        if (!price) return;
+        sum += price.primaryValue;
+      }
+      return sum;
+    }
+    const value = computed(() => {
+      const low = total(props.items);
+      const high = props.items2 ? total(props.items2) : low;
+      if (low === undefined || high === undefined) return;
+      return autoCurrency([Math.min(low, high), Math.max(low, high)]);
     });
-
-    const sumPriceMax = computed(() => {
-      if (!props.items2) return sumPriceMin.value;
-
-      const primary = props.items2.reduce((sum, augment) => {
-        if (!augment) return sum;
-        const price = findPriceByQuery({
-          ns: "ITEM",
-          name: augment.refName,
-        });
-        if (!price) return sum;
-        return sum + price.primaryValue;
-      }, 0);
-      return sumPriceMin.value.currency === "div"
-        ? {
-            min: primary,
-            max: primary,
-            currency: sumPriceMin.value.currency,
-          }
-        : {
-            min: primary * (xchgRate.value || 9999),
-            max: primary * (xchgRate.value || 9999),
-            currency: sumPriceMin.value.currency,
-          };
-    });
-
     const minText = computed(() =>
-      displayRounding(sumPriceMin.value.min, false, true),
+      value.value ? displayRounding(value.value.min, false, true) : "?",
     );
     const maxText = computed(() =>
-      displayRounding(sumPriceMax.value.max, false, true),
+      value.value ? displayRounding(value.value.max, false, true) : "?",
     );
-
     return {
-      currency: computed(() => sumPriceMin.value.currency),
+      currency: computed(() => value.value?.currency),
       minText,
       maxText,
-
-      isRange: computed(() => {
-        return minText.value !== maxText.value;
-      }),
-      isValuable: computed(() => {
-        return sumPriceMax.value.currency === "div";
-      }),
+      isRange: computed(() => minText.value !== maxText.value),
+      isValuable: computed(() => value.value?.currency === "div"),
     };
   },
 });

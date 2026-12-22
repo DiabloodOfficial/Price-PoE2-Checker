@@ -1,7 +1,6 @@
 import { BaseType } from "@/assets/data";
-import type { ItemInfluence, ItemCategory } from "@/parser";
+import type { ItemCategory } from "@/parser";
 import type { StatCalculated } from "@/parser/modifiers";
-import type { ParsedItem } from "@/parser/ParsedItem";
 
 export interface FilterPreset {
   id: string;
@@ -57,16 +56,9 @@ export interface ItemFilters {
   foil?: {
     disabled: boolean;
   };
-  influences?: Array<{
-    value: ItemInfluence;
-    disabled: boolean;
-  }>;
   quality?: FilterNumeric;
   gemLevel?: FilterNumeric;
   mapTier?: FilterNumeric;
-  mapBlighted?: {
-    value: NonNullable<ParsedItem["mapBlighted"]>;
-  };
   itemLevel?: FilterNumeric;
   stackSize?: FilterNumeric;
   unidentified?: {
@@ -88,8 +80,6 @@ export interface ItemFilters {
     disabled: boolean;
   };
   areaLevel?: FilterNumeric;
-  heistWingsRevealed?: FilterNumeric;
-  sentinelCharge?: FilterNumeric;
   trade: {
     offline: boolean;
     onlineInLeague: boolean;
@@ -210,22 +200,11 @@ export enum FilterTag {
   Implicit = "implicit",
   Crafted = "crafted",
   Enchant = "enchant",
-  Scourge = "scourge",
   Fractured = "fractured",
   Corrupted = "corrupted",
-  Synthesised = "synthesised",
-  Eldritch = "eldritch",
   Variant = "variant",
   Property = "property",
-  Shaper = "explicit-shaper",
-  Elder = "explicit-elder",
-  Crusader = "explicit-crusader",
-  Hunter = "explicit-hunter",
-  Redeemer = "explicit-redeemer",
-  Warlord = "explicit-warlord",
-  Delve = "explicit-delve",
   Unveiled = "explicit-veiled",
-  Incursion = "explicit-incursion",
   Augment = "rune",
   AddedAugment = "added-rune",
   Desecrated = "desecrated",

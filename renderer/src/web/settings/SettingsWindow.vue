@@ -62,19 +62,6 @@
           >
             {{ t("app.quit") }}
           </button>
-          <!-- <div
-            class="text-gray-400 text-center mt-auto pr-3 pt-4 pb-12"
-            style="max-width: fit-content; min-width: 100%"
-          >
-            <img class="mx-auto mb-1" src="/images/peepoLove2x.webp" />
-            {{ t("Support development on") }}<br />
-            <a
-              href="https://patreon.com/awakened_poe_trade"
-              class="inline-flex mt-1"
-              target="_blank"
-              ><img class="inline h-5" src="/images/Patreon.svg"
-            /></a>
-          </div> -->
         </div>
         <div class="layout-column grow bg-gray-900 text-gray-100">
           <div class="grow overflow-y-auto rounded-tl bg-gray-800">
@@ -138,7 +125,6 @@ import SettingsDebug from "./debug.vue";
 import SettingsMaps from "../map-check/settings-maps.vue";
 import SettingsStashSearch from "../stash-search/stash-search-editor.vue";
 import SettingsStopwatch from "../stopwatch/settings-stopwatch.vue";
-import SettingsItemSearch from "../item-search/settings-item-search.vue";
 import SettingsLeveling from "../leveling/settings-leveling.vue";
 import SettingsLibrary from "../library/settings-library.vue";
 import { disableWidget, enableWidget, findWidget } from "./utils";
@@ -344,8 +330,6 @@ function menuByType(type?: string) {
       return [[SettingsItemcheck, SettingsMaps]];
     case "price-check":
       return [[SettingsPricecheck]];
-    case "item-search":
-      return [[SettingsItemSearch]];
     case "library":
       return [[SettingsLibrary]];
     default:

@@ -42,13 +42,7 @@ export function createPresets(
     ((item.category === ItemCategory.Flask ||
       item.category === ItemCategory.Relic ||
       item.category === ItemCategory.SanctumRelic ||
-      item.category === ItemCategory.Tincture ||
       item.category === ItemCategory.Map ||
-      item.category === ItemCategory.MemoryLine ||
-      item.category === ItemCategory.Invitation ||
-      item.category === ItemCategory.HeistContract ||
-      item.category === ItemCategory.HeistBlueprint ||
-      item.category === ItemCategory.Sentinel ||
       item.category === ItemCategory.Tablet ||
       item.category === ItemCategory.Wombgift ||
       item.category === ItemCategory.AssassinCoin) &&

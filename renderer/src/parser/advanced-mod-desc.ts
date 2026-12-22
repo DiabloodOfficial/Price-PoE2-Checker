@@ -3,7 +3,6 @@ import type { ParsedStat } from "./stat-translations";
 import { ModifierType } from "./modifiers";
 import { removeLinesEnding } from "./Parser";
 
-export const SCOURGE_LINE = " (scourge)";
 export const AUGMENT_LINE = " (rune)";
 export const ADDED_AUGMENT_LINE = " (added rune)";
 export const ENCHANT_LINE = " (enchant)";
@@ -204,9 +203,6 @@ export function parseModType(lines: string[]): {
   let modType: ModifierType;
   if (lines[0] === _$.VEILED_PREFIX || lines[0] === _$.VEILED_SUFFIX) {
     modType = ModifierType.Veiled;
-  } else if (lines.some((line) => line.endsWith(SCOURGE_LINE))) {
-    modType = ModifierType.Scourge;
-    lines = removeLinesEnding(lines, SCOURGE_LINE);
   } else if (lines.some((line) => line.endsWith(ENCHANT_LINE))) {
     modType = ModifierType.Enchant;
     lines = removeLinesEnding(lines, ENCHANT_LINE);

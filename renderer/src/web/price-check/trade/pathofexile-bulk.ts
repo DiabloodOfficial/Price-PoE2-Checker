@@ -42,6 +42,7 @@ interface FetchResult {
         amount: number;
       };
       item: {
+        currency?: string;
         amount: number;
         stock: number;
       };
@@ -76,7 +77,7 @@ async function requestTradeResultList(
     await RateLimiter.waitMulti(RATE_LIMIT_RULES.EXCHANGE);
 
     const response = await Host.proxy(
-      `${getTradeEndpoint()}/api/trade2/exchange/${leagueId}`,
+      `${getTradeEndpoint()}/api/trade2/exchange/${encodeURIComponent(leagueId)}`,
       {
         method: "POST",
         headers: {
@@ -95,11 +96,7 @@ async function requestTradeResultList(
       data = _data;
     }
 
-    cache.set<SearchResult>(
-      [body, leagueId],
-      data,
-      Cache.deriveTtl(...RATE_LIMIT_RULES.EXCHANGE),
-    );
+    cache.set<SearchResult>([body, leagueId], data, 60);
   }
 
   return data;
@@ -169,7 +166,6 @@ export function createTradeRequest(
 }
 
 const SHOW_RESULTS = 8;
-const API_FETCH_LIMIT = 100;
 
 export async function execBulkSearch(
   item: ParsedItem,
@@ -182,49 +178,52 @@ export async function execBulkSearch(
     filters.trade.league,
   );
 
-  const offer = 0;
-  const results = Object.values(query.result).filter(
-    (result) => result.listing.offers.length === 1,
-  );
+  return splitOffers(query, have, tradeTag(item)!, opts);
+}
 
-  const resultByHave = have.map((tradeTag) => {
-    const resultsTag = results.filter(
-      (result) => result.listing.offers[offer].exchange.currency === tradeTag,
+export function splitOffers(
+  query: SearchResult,
+  have: string[],
+  want: string,
+  opts: { accountName: string },
+) {
+  const results = Object.values(query.result);
+  const partial = query.total > results.length;
+  const resultByHave = have.map((haveTag) => {
+    const offers: PricingResult[] = [];
+    for (const result of results) {
+      for (const [
+        index,
+        { exchange, item },
+      ] of result.listing.offers.entries()) {
+        if (
+          exchange.currency !== haveTag ||
+          (item.currency && item.currency !== want) ||
+          !Number.isFinite(exchange.amount) ||
+          exchange.amount <= 0 ||
+          !Number.isFinite(item.amount) ||
+          item.amount <= 0 ||
+          !Number.isFinite(item.stock) ||
+          item.stock < item.amount
+        )
+          continue;
+        const row = toPricingResult(result, opts, index);
+        row.id += "-" + index;
+        offers.push(row);
+      }
+    }
+    // A mixed query can fill its first page with just one currency.
+    if (have.length > 1 && partial && !offers.length) return null;
+    offers.sort(
+      (a, b) =>
+        a.exchangeAmount / a.itemAmount - b.exchangeAmount / b.itemAmount,
     );
-
-    const loadedOnDemand =
-      tradeTag === "exalted" &&
-      resultsTag.length < SHOW_RESULTS &&
-      query.total > API_FETCH_LIMIT;
-    if (loadedOnDemand) return null;
-
-    const listed = resultsTag
-      .sort(
-        (a, b) =>
-          a.listing.offers[offer].exchange.amount /
-            a.listing.offers[offer].item.amount -
-          b.listing.offers[offer].exchange.amount /
-            b.listing.offers[offer].item.amount,
-      )
-      .slice(0, SHOW_RESULTS)
-      .map((result) => toPricingResult(result, opts, offer));
-
-    const chaosIsLoaded =
-      tradeTag === "divine" &&
-      resultsTag.length < results.length &&
-      (results.length - resultsTag.length >= SHOW_RESULTS ||
-        query.total <= API_FETCH_LIMIT);
-
     return {
       queryId: query.id,
-      haveTag: tradeTag,
-      // this is a best guess when making request with multiple `have` currencies
-      total: chaosIsLoaded
-        ? resultsTag.length
-        : query.total - (results.length - resultsTag.length),
-      listed,
+      haveTag,
+      total: offers.length,
+      listed: offers.slice(0, SHOW_RESULTS),
     };
   });
-
   return resultByHave;
 }

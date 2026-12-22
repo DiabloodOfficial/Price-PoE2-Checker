@@ -1,8 +1,6 @@
 export enum ItemCategory {
   Unknown = "Unknown",
   Map = "Map",
-  CapturedBeast = "Captured Beast",
-  MetamorphSample = "Metamorph Sample",
   Helmet = "Helmet",
   BodyArmour = "Body Armour",
   Gloves = "Gloves",
@@ -11,41 +9,24 @@ export enum ItemCategory {
   Belt = "Belt",
   Ring = "Ring",
   Flask = "Flask",
-  AbyssJewel = "Abyss Jewel",
   Jewel = "Jewel",
   Quiver = "Quiver",
   Claw = "Claw",
   Bow = "Bow",
   Sceptre = "Sceptre",
   Wand = "Wand",
-  FishingRod = "Fishing Rod",
   Staff = "Staff",
   Warstaff = "Warstaff",
   Dagger = "Dagger",
-  RuneDagger = "Rune Dagger",
   OneHandedAxe = "One Hand Axe",
   TwoHandedAxe = "Two Hand Axe",
   OneHandedMace = "One Hand Mace",
   TwoHandedMace = "Two Hand Mace",
   OneHandedSword = "One Hand Sword",
   TwoHandedSword = "Two Hand Sword",
-  ClusterJewel = "Cluster Jewel",
-  HeistBlueprint = "Heist Blueprint",
-  HeistContract = "Heist Contract",
-  HeistTool = "Heist Tool",
-  HeistBrooch = "Heist Brooch",
-  HeistGear = "Heist Gear",
-  HeistCloak = "Heist Cloak",
-  Trinket = "Trinket",
-  Invitation = "Invitation",
   Gem = "Gem",
   Currency = "Currency",
-  DivinationCard = "Divination Card",
-  Voidstone = "Voidstone",
-  Sentinel = "Sentinel",
-  MemoryLine = "Memory Line",
   SanctumRelic = "Sanctum Relic",
-  Tincture = "Tincture",
   Charm = "Charm",
   Crossbow = "Crossbow",
   SkillGem = "Skill Gem",
@@ -77,7 +58,6 @@ export const WEAPON_ONE_HANDED_MELEE = new Set([
   ItemCategory.OneHandedSword,
   ItemCategory.Claw,
   ItemCategory.Dagger,
-  ItemCategory.RuneDagger,
   ItemCategory.Spear,
   ItemCategory.Flail,
 ]);
@@ -106,7 +86,6 @@ export const MARTIAL_WEAPON = new Set([
 
 export const WEAPON = new Set([
   ItemCategory.Staff,
-  ItemCategory.FishingRod,
   ...WEAPON_ONE_HANDED,
   ...MARTIAL_WEAPON,
 ]);
@@ -127,7 +106,6 @@ export const ACCESSORY = new Set([
   ItemCategory.Amulet,
   ItemCategory.Belt,
   ItemCategory.Ring,
-  ItemCategory.Trinket,
   // ItemCategory.Quiver
 ]);
 
@@ -171,8 +149,6 @@ export enum ItemEditorType {
 
 export const MAGIC_ONLY_OR_UNIQUE_ITEM = new Set([
   ItemCategory.Flask,
-  ItemCategory.Tincture,
-  ItemCategory.Voidstone,
   ItemCategory.SanctumRelic,
   ItemCategory.Charm,
 ]);

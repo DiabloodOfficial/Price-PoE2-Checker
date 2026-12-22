@@ -196,7 +196,6 @@ export enum ModifierType {
   Implicit = "implicit",
   Crafted = "crafted",
   Enchant = "enchant",
-  Scourge = "scourge",
   Necropolis = "necropolis",
   Veiled = "veiled",
   Fractured = "fractured",

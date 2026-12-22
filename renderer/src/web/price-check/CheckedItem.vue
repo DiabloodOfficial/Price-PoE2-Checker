@@ -1,9 +1,11 @@
 <template>
   <div v-if="noUniqueSelection" class="layout-column min-h-0 p-4">
     <filter-name :filters="itemFilters" :item="item" />
-    <!-- <price-prediction v-if="showPredictedPrice" class="mb-4" :item="item" /> -->
-    <!-- <price-trend v-else :item="item" :filters="itemFilters" /> -->
-    <price-trend :item="item" :filters="itemFilters" />
+    <price-trend
+      v-if="itemFilters.trade.league === leagues.selectedId.value"
+      :item="item"
+      :filters="itemFilters"
+    />
     <filters-block
       ref="filtersComponent"
       :filters="itemFilters"
@@ -17,6 +19,7 @@
       v-if="tradeAPI === 'trade' && doSearch"
       ref="tradeService"
       @refine="refine"
+      @without-level="withoutLevel"
       :filters="itemFilters"
       :stats="itemStats"
       :item="item"
@@ -49,17 +52,12 @@
         <trade-links v-if="tradeAPI === 'trade'" :get-link="makeTradeLink" />
       </div>
     </div>
-    <stack-value :filters="itemFilters" :item="item" />
+    <stack-value
+      v-if="itemFilters.trade.league === leagues.selectedId.value"
+      :filters="itemFilters"
+      :item="item"
+    />
     <div v-if="showSupportLinks" class="mt-auto border border-dashed p-2">
-      <!-- <div class="mb-1">
-        {{ t("Support development on") }}
-        <a
-          href="https://patreon.com/awakened_poe_trade"
-          class="inline-flex align-middle animate__animated animate__fadeInRight"
-          target="_blank"
-          ><img class="inline h-5" src="/images/Patreon.svg"
-        /></a>
-      </div> -->
       <i18n-t keypath="app.thanks_3rd_party" tag="div">
         <a
           href="https://poe.ninja/support"
@@ -103,7 +101,6 @@ import {
 import PriceTrend from "./trends/PriceTrend.vue";
 import FiltersBlock from "./filters/FiltersBlock.vue";
 import { createPresets } from "./filters/create-presets";
-import PricePrediction from "./price-prediction/PricePrediction.vue";
 import StackValue from "./stack-value/StackValue.vue";
 import FilterName from "./filters/FilterName.vue";
 import Tip from "../help/Tip.vue";
@@ -113,7 +110,11 @@ import {
 } from "./trade/pathofexile-trade";
 import { AppConfig, TipsFrequency } from "@/web/Config";
 import { FilterPreset, StatFilter } from "./filters/interfaces";
-import { isRareGear, planSearch } from "./filters/smart-search";
+import {
+  isRareGear,
+  planSearch,
+  prepareGearSearch,
+} from "./filters/smart-search";
 import { PriceCheckWidget } from "../overlay/interfaces";
 import { useLeagues } from "@/web/background/Leagues";
 import { randomTip, TIP_FREQUENCY_MAP } from "../help/tips";
@@ -126,7 +127,6 @@ export default defineComponent({
   name: "CheckedItem",
   emits: ["item-editor-selection"],
   components: {
-    PricePrediction,
     TradeListing,
     TradeBulk,
     TradeLinks,
@@ -205,8 +205,8 @@ export default defineComponent({
           doSearch.value = false;
         } else {
           doSearch.value = Boolean(
+            prepareGearSearch(item, itemFilters.value, itemStats.value) ||
             item.rarity === ItemRarity.Unique ||
-            item.category === ItemCategory.HeistBlueprint ||
             item.category === ItemCategory.SanctumRelic ||
             item.category === ItemCategory.Charm ||
             !CATEGORY_TO_TRADE_ID.has(item.category!) ||
@@ -354,6 +354,14 @@ export default defineComponent({
       isRareGear(props.item) ? planSearch(itemStats.value).add : [],
     );
 
+    async function withoutLevel() {
+      const current = itemFilters.value;
+      if (!current.itemLevel) return;
+      current.itemLevel.disabled = true;
+      await nextTick();
+      if (current === itemFilters.value) doSearch.value = true;
+    }
+
     async function refine(changes: StatFilter[], disabled: boolean) {
       const current = itemStats.value;
       for (const stat of changes) stat.disabled = disabled;
@@ -363,7 +371,9 @@ export default defineComponent({
     }
 
     return {
+      leagues,
       refine,
+      withoutLevel,
       suggested,
       busy: computed(tradeBusy),
       t,

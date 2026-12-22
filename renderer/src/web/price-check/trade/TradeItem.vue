@@ -12,11 +12,10 @@
         }"
         >{{ result.priceAmount }} {{ result.priceCurrency
         }}{{
-          result.normalizedPriceCurrency &&
-          result.priceCurrency !== result.normalizedPriceCurrency.id &&
-          result.priceCurrency !== "divine" &&
-          result.normalizedPrice
-            ? ` (${result.normalizedPrice} ${result.normalizedPriceCurrency.abbrev})`
+          converted &&
+          result.priceCurrency !== converted.currency &&
+          result.priceCurrency !== "divine"
+            ? ` (${formatQuote(converted.min)} ${converted.currency === "exalted" ? "ex" : converted.currency})`
             : ""
         }}</span
       >
@@ -119,6 +118,8 @@ import {
   PropType,
   ref,
 } from "vue";
+import { usePoeninja, displayRounding } from "@/web/background/Prices";
+import { getCurrencyDetailsId } from "../trends/getDetailsId";
 import { PricingResult } from "./pathofexile-trade";
 import { ParsedItem } from "@/parser/ParsedItem";
 import { FilterNumeric } from "../filters/interfaces";
@@ -147,6 +148,7 @@ export default defineComponent({
       type: Object as PropType<ParsedItem>,
       required: true,
     },
+    league: { type: String, required: true },
     overlap: Number,
     showSeller: {
       type: [Boolean, String] as PropType<PriceCheckWidget["showSeller"]>,
@@ -163,6 +165,7 @@ export default defineComponent({
   },
 
   setup(props) {
+    const { quote } = usePoeninja();
     const tooltipOption = computed(
       () => AppConfig<PriceCheckWidget>("price-check")!.itemHoverTooltip,
     );
@@ -224,6 +227,16 @@ export default defineComponent({
       instance?.destroy();
     });
     return {
+      formatQuote: displayRounding,
+      converted: computed(() =>
+        quote(
+          getCurrencyDetailsId(
+            props.result.currencyTag ?? props.result.priceCurrency,
+          ),
+          props.result.priceAmount,
+          props.league,
+        ),
+      ),
       t,
       target,
       content,

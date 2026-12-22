@@ -97,60 +97,47 @@ export function makeIndexFiles() {
   }
 
   for (const lang of LANGUAGES) {
-    /** @type{Array<{ hashName: number, hashRefName: number, start: number }>} */
-    let lineStarts;
-    {
-      const ndjson = fs.readFileSync(
-        path.join(__dirname, `../../public/data/${lang}/items.ndjson`),
-        { encoding: "utf-8" },
+    const ndjson = fs.readFileSync(
+      path.join(__dirname, `../../public/data/${lang}/items.ndjson`),
+      { encoding: "utf-8" },
+    );
+    // Different localized names may share one English reference, and vice versa.
+    // Index each column independently, starting at its first variant.
+    const indexes = { name: new Map(), refName: new Map() };
+    let start = 0;
+    while (start < ndjson.length) {
+      const end = ndjson.indexOf("\n", start);
+      const item = JSON.parse(
+        ndjson.slice(start, end === -1 ? undefined : end),
       );
-      let start = 0;
-      /** @type{Map<string, typeof lineStarts[number]>} */
-      const startsByName = new Map();
-      while (start !== ndjson.length) {
-        const end = ndjson.indexOf("\n", start);
-        /** @type {import('./data/interfaces').BaseType} */
-        const item = JSON.parse(ndjson.slice(start, end));
-        const key = `${item.namespace}::${item.refName}`;
-        if (!startsByName.has(key)) {
-          startsByName.set(key, {
-            hashName: Number(
-              fnv1a(`${item.namespace}::${item.name}`, { size: 32 }),
-            ),
-            hashRefName: Number(
-              fnv1a(`${item.namespace}::${item.refName}`, { size: 32 }),
-            ),
-            start: start,
-          });
-        }
-        start = end + 1;
+      for (const [field, entries] of Object.entries(indexes)) {
+        if (!item[field]) continue;
+        const key = `${item.namespace}::${item[field]}`;
+        if (!entries.has(key)) entries.set(key, start);
       }
-      lineStarts = Array.from(startsByName.values());
+      if (end === -1) break;
+      start = end + 1;
     }
 
-    {
-      const indexData = new Uint32Array(lineStarts.length * 2);
-      lineStarts.sort((a, b) => a.hashName - b.hashName);
-      for (let i = 0; i < lineStarts.length; i += 1) {
-        indexData[i * 2 + 0] = lineStarts[i].hashName;
-        indexData[i * 2 + 1] = lineStarts[i].start;
-      }
+    for (const [field, entries] of Object.entries(indexes)) {
+      const lines = Array.from(entries, ([key, offset]) => ({
+        hash: Number(fnv1a(key, { size: 32 })),
+        offset,
+      })).sort((a, b) => a.hash - b.hash);
+      const data = new Uint32Array(lines.length * 2);
+      lines.forEach(({ hash, offset }, i) => {
+        data[i * 2] = hash;
+        data[i * 2 + 1] = offset;
+      });
+      const column = field === "name" ? "name" : "ref";
       fs.writeFileSync(
-        path.join(__dirname, "../../public/data", lang, "items-name.index.bin"),
-        indexData,
-      );
-    }
-
-    {
-      const indexData = new Uint32Array(lineStarts.length * 2);
-      lineStarts.sort((a, b) => a.hashRefName - b.hashRefName);
-      for (let i = 0; i < lineStarts.length; i += 1) {
-        indexData[i * 2 + 0] = lineStarts[i].hashRefName;
-        indexData[i * 2 + 1] = lineStarts[i].start;
-      }
-      fs.writeFileSync(
-        path.join(__dirname, "../../public/data", lang, "items-ref.index.bin"),
-        indexData,
+        path.join(
+          __dirname,
+          "../../public/data",
+          lang,
+          `items-${column}.index.bin`,
+        ),
+        data,
       );
     }
   }

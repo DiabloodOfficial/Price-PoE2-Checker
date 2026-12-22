@@ -10,24 +10,6 @@ export enum ItemRarity {
   Unique = "Unique",
 }
 
-export enum ItemInfluence {
-  Crusader = "Crusader",
-  Elder = "Elder",
-  Hunter = "Hunter",
-  Redeemer = "Redeemer",
-  Shaper = "Shaper",
-  Warlord = "Warlord",
-}
-
-// export interface Augment {
-//   index: number;
-//   isEmpty: boolean;
-//   augment?: string;
-//   text?: string; // Text of modifier
-//   isFake?: boolean;
-//   modifier?: ParsedModifier; // @deprecated
-//   statCalculated?: StatCalculated; // @deprecated
-// }
 export interface EditorItem {
   existing?: true;
   socketBound?: boolean;
@@ -58,7 +40,6 @@ export interface ParsedItem {
   weaponCHAOS?: number;
   weaponRELOAD?: number;
   weaponSPIRIT?: number;
-  mapBlighted?: "Blighted" | "Blight-ravaged";
   mapTier?: number;
   mapPackSize?: number;
   mapItemRarity?: number;
@@ -95,10 +76,7 @@ export interface ParsedItem {
   isUnmodifiable?: boolean;
   isMirrored?: boolean;
   isSanctified?: boolean;
-  influences: ItemInfluence[];
   logbookAreaMods?: ParsedModifier[][];
-  sentinelCharge?: number;
-  isSynthesised?: boolean;
   isFractured?: boolean;
   isVeiled?: boolean;
   isFoil?: boolean;
@@ -108,10 +86,6 @@ export interface ParsedItem {
     text: string;
     type: ModifierType;
   }>;
-  heist?: {
-    wingsRevealed?: number;
-    target?: "Enchants" | "Trinkets" | "Gems" | "Replicas";
-  };
   note?: string;
   category?: ItemCategory;
   requires?: {
@@ -129,12 +103,6 @@ export interface ParsedItem {
   rawText: string;
 }
 
-// NOTE: should match option values on trade
-export enum IncursionRoom {
-  Open = 1,
-  Obstructed = 2,
-}
-
 export function createVirtualItem(
   props: Partial<ParsedItem> & Pick<ParsedItem, "info">,
 ): ParsedItem {
@@ -145,7 +113,6 @@ export function createVirtualItem(
     newMods: props.newMods ?? [],
     statsByType: props.statsByType ?? [],
     unknownModifiers: props.unknownModifiers ?? [],
-    influences: props.influences ?? [],
     rawText: "VIRTUAL_ITEM",
   };
 }

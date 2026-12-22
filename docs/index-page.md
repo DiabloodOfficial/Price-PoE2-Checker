@@ -41,7 +41,6 @@ title: Index Page
 
 ## O
 
-- [ORC](/ocr-guide.md)
 
 ## P
 

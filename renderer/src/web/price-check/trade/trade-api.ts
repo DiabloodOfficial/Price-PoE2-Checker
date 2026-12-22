@@ -33,11 +33,10 @@ export function useTradeApi() {
         continue;
       }
       const existingRes = out.find(
-        (added, idx) =>
-          (added.accountName === result.accountName &&
-            added.priceCurrency === result.priceCurrency &&
-            added.priceAmount === result.priceAmount) ||
-          (added.accountName === result.accountName && out.length - idx <= 2), // last or prev
+        (added) =>
+          added.accountName === result.accountName &&
+          added.priceCurrency === result.priceCurrency &&
+          added.priceAmount === result.priceAmount,
       );
       if (existingRes) {
         if (existingRes.stackSize) {

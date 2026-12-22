@@ -1,6 +1,6 @@
 import { ParsedItem } from "@/parser";
 import { AppConfig } from "@/web/Config";
-import { Ref, ComputedRef, shallowRef, shallowReactive, computed } from "vue";
+import { Ref, ComputedRef, shallowRef, computed } from "vue";
 import { ItemFilters } from "../filters/interfaces";
 import { BulkSearch, execBulkSearch, PricingResult } from "./pathofexile-bulk";
 
@@ -18,12 +18,10 @@ export function useBulkApi() {
   const result = shallowRef<BulkSearchExtended | null>(null);
 
   async function search(item: ParsedItem, filters: ItemFilters) {
+    const _searchId = ++searchId;
     try {
-      searchId += 1;
       error.value = null;
       result.value = null;
-
-      const _searchId = searchId;
 
       // override, because at league start many players set wrong price, and this breaks optimistic search
       let have;
@@ -51,19 +49,27 @@ export function useBulkApi() {
             item,
             filters,
             optimisticSearch,
+            _searchId,
             "divine",
           ),
           xchgExalted: getResultsByHave(
             item,
             filters,
             optimisticSearch,
+            _searchId,
             "exalted",
           ),
-          xchgChaos: getResultsByHave(item, filters, optimisticSearch, "chaos"),
+          xchgChaos: getResultsByHave(
+            item,
+            filters,
+            optimisticSearch,
+            _searchId,
+            "chaos",
+          ),
         };
       }
     } catch (err) {
-      error.value = (err as Error).message;
+      if (_searchId === searchId) error.value = (err as Error).message;
     }
   }
 
@@ -71,37 +77,31 @@ export function useBulkApi() {
     item: ParsedItem,
     filters: ItemFilters,
     preloaded: Array<BulkSearch | null>,
+    id: number,
     have: "divine" | "exalted" | "chaos",
   ) {
     const _result = shallowRef(
       preloaded.some((res) => res?.haveTag === have)
-        ? shallowReactive(preloaded.find((res) => res?.haveTag === have)!)
+        ? preloaded.find((res) => res?.haveTag === have)!
         : null,
     );
     const items = shallowRef<PricingResult[]>(_result.value?.listed ?? []);
-    let requested: boolean = _result.value != null;
+    let requested: boolean =
+      _result.value != null || have === item.info.tradeTag;
 
     const listedLazy = computed(() => {
       if (!requested) {
         (async function () {
           try {
             requested = true;
-            _result.value = shallowReactive(
-              (
-                await execBulkSearch(item, filters, [have], {
-                  accountName: AppConfig().accountName,
-                })
-              )[0]!,
-            );
-            items.value = _result.value.listed;
-            const otherHave =
-              have === "divine"
-                ? result.value?.xchgExalted?.listed.value
-                : result.value?.xchgStable?.listed.value;
-            // fix best guess we did while making optimistic search
-            otherHave!.total -= _result.value.total;
+            const [response] = await execBulkSearch(item, filters, [have], {
+              accountName: AppConfig().accountName,
+            });
+            if (id !== searchId || !response) return;
+            _result.value = response;
+            items.value = response.listed;
           } catch (err) {
-            error.value = (err as Error).message;
+            if (id === searchId) error.value = (err as Error).message;
           }
         })();
       }
