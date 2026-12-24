@@ -39,6 +39,8 @@ export interface PriceCheckWidget extends Widget {
   hotkey: string | null;
   hotkeyHold: string;
   hotkeyLocked: string | null;
+  gearKey: string | null;
+  gear?: Record<string, import("../price-check/gear/equipment").Snapshot>;
   showSeller: false | "account" | "ign";
   searchStatRange: number;
   showRateLimitState: boolean;

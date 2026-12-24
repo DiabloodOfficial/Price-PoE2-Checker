@@ -12,8 +12,6 @@ USER_STYLE_PREFIX = """
 @namespace      github.com/openstyles/stylus
 @version        {3}
 @description    {1}
-@author         Kvan7
-@updateURL      https://github.com/Kvan7/gist-trade-highlight/raw/refs/heads/main/{2}.user.css
 @preprocessor   stylus
 {4}
 ==/UserStyle== */

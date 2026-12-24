@@ -92,6 +92,9 @@
             :item="item.value"
             @identify="handleIdentification($event)"
           />
+          <p v-if="gearMessage" class="px-4 text-yellow-400">
+            {{ t(gearMessage) }}
+          </p>
           <checked-item
             v-if="isLeagueSelected"
             :key="title"
@@ -157,6 +160,7 @@ import { MainProcess, Host } from "@/web/background/IPC";
 import { usePoeninja } from "../background/Prices";
 import { challengeLeague, useLeagues } from "@/web/background/Leagues";
 import { AppConfig } from "@/web/Config";
+import { gearKey, equipmentSnapshot } from "./gear/equipment";
 import { parseClipboard, ParsedItem } from "@/parser";
 import RelatedItems from "./related-items/RelatedItems.vue";
 import RateLimiterState from "./trade/RateLimiterState.vue";
@@ -201,10 +205,10 @@ export default defineComponent({
         hotkey: "D",
         hotkeyHold: "Ctrl",
         hotkeyLocked: "Ctrl + Alt + D",
+        gearKey: "Ctrl + Shift + D",
         showSeller: false,
         searchStatRange: 10,
         showCursor: true,
-        // New Settings EE2
         defaultAllSelected: false,
         itemHoverTooltip: "keybind",
         alwaysShowTier: false,
@@ -264,10 +268,12 @@ export default defineComponent({
 
     const item = ref<null | Result<ParsedItem, ParseError>>(null);
     const advancedCheck = shallowRef(false);
+    const gearMessage = shallowRef("");
     const checkPosition = shallowRef({ x: 1, y: 1 });
 
     MainProcess.onEvent("MAIN->CLIENT::item-text", (e) => {
-      if (e.target !== "price-check") return;
+      if (e.target !== "price-check" && e.target !== "gear-save") return;
+      gearMessage.value = "";
       performance.mark("price-check-event");
 
       if (Host.isElectron && !e.focusOverlay) {
@@ -307,6 +313,20 @@ export default defineComponent({
       });
 
       if (item.value.isOk()) {
+        if (e.target === "gear-save") {
+          const parsed = item.value.value;
+          const key = gearKey(
+            parsed,
+            leagueId.value ?? "",
+            AppConfig().realm,
+            AppConfig().language,
+          );
+          if (key) {
+            const widget = AppConfig<PriceCheckWidget>("price-check")!;
+            widget.gear ??= {};
+            widget.gear[key] = equipmentSnapshot(parsed);
+          } else gearMessage.value = "gear.unsupported";
+        }
         queuePricesFetch();
       }
       performance.mark("price-check-event-end");
@@ -317,12 +337,12 @@ export default defineComponent({
         e.item ? ok(e.item) : parseClipboard(e.clipboard)
       ).mapErr((err) => {
         if (err.startsWith("item.wrong_language")) {
-          const [errName, gameLang, eeLang] = err.split("|");
+          const [errName, gameLang, checkerLang] = err.split("|");
           return {
             name: `${errName}`,
             message: `${errName}_help`,
             rawText: e.clipboard,
-            format: [gameLang, eeLang],
+            format: [gameLang, checkerLang],
           };
         }
 
@@ -442,6 +462,7 @@ export default defineComponent({
       checkPosition,
       item,
       advancedCheck,
+      gearMessage,
       handleIdentification,
       overlayKey,
       isLeagueSelected,

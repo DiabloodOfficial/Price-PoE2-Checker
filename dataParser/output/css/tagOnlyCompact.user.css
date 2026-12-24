@@ -4,8 +4,6 @@
 @namespace      github.com/openstyles/stylus
 @version        1.0.12
 @description    In game tag based highlighting with no filtering, applied only in compact view
-@author         Kvan7
-@updateURL      https://github.com/Kvan7/gist-trade-highlight/raw/refs/heads/main/tagOnlyCompact.user.css
 @preprocessor   stylus
 
 @var color life "life" #d14e4e

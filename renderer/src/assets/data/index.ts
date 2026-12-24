@@ -366,7 +366,7 @@ export async function loadForLang(lang: string) {
   await loadItems(lang);
   await loadStats(lang);
   loadUltraLateItems();
-  await loadTradeData();
+  await loadTradeData(lang);
 }
 
 export function loadUltraLateItems() {
@@ -560,13 +560,10 @@ function groupAugments(augmentList: BaseType[]): AugmentGroup<BaseType> {
   return grouped;
 }
 
-async function loadTradeData() {
+async function loadTradeData(language: string) {
   const trade = useTradeData();
-  await trade.load(true);
-  if (trade.error.value) {
-    console.error("Failed to load trade data:", trade.error.value);
-    return;
-  }
+  await trade.load(true, language);
+  // Bind the live maps even when startup is offline. A manual reload can recover.
 
   TRADE_ITEM_BY_REF = function (
     itemQuery: {

@@ -64,6 +64,10 @@ const hotkeys = computed<HotkeySchema[]>(() => {
           },
         },
         {
+          translationKey: "gear.hotkey",
+          config: _configModelValue(priceCheckWidget, "gearKey"),
+        },
+        {
           translationKey: "price_check.hotkey_locked",
           config: _configModelValue(priceCheckWidget, "hotkeyLocked"),
         },

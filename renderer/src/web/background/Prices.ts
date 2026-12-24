@@ -4,7 +4,8 @@ import { Host } from "@/web/background/IPC";
 import { useLeagues } from "./Leagues";
 import { AppConfig } from "../Config";
 import { PriceCheckWidget } from "../overlay/widgets";
-import { DropEntry, ITEM_BY_REF } from "@/assets/data";
+import { categories, categoryFor } from "./price-categories";
+import { ITEM_DROP as localDrops, ITEM_BY_REF } from "@/assets/data";
 
 export type NinjaSchema = NinjaSchemaV1;
 type NinjaSchemaV1 = {
@@ -98,26 +99,44 @@ function indexPrices(data: Overview, schema: NinjaSchema) {
   return { db, perDivine };
 }
 
-function directRunes(data: {
+interface DirectOverview {
   core: NinjaXchgRates;
-  items: { id: string; name: string; detailsId: string }[];
-  lines: NinjaDenseExchangeInfo[];
-}) {
-  const items = new Map(data.items.map((item) => [item.id, item]));
-  const lines = data.lines.map((line) => ({ ...items.get(line.id), ...line }));
+  items?: { id: string; name: string; detailsId: string }[];
+  lines: Array<
+    | Omit<NinjaDenseExchangeInfo, "name" | "detailsId">
+    | (Omit<NinjaDenseStashInfo, "sparkline"> & {
+        baseType?: string;
+        sparkLine: NinjaDenseStashInfo["sparkline"];
+      })
+  >;
+}
+function directPrices(data: DirectOverview, type: string) {
+  const meta = categories.find((c) => c.type === type);
+  if (!meta) throw new Error("Unknown economy category");
+  const items = new Map(data.items?.map((i) => [i.id, i]));
+  const lines: Line[] = [];
+  for (const row of data.lines) {
+    if ("sparkLine" in row) {
+      if (meta.cx) continue;
+      lines.push({
+        ...row,
+        variant: meta.ns === "UNIQUE" ? row.baseType : row.variant,
+        sparkline: row.sparkLine,
+      });
+    } else {
+      const item = items.get(row.id);
+      if (meta.cx && item)
+        lines.push({ ...row, name: item.name, detailsId: item.detailsId });
+    }
+  }
   return indexPrices(
-    { core: data.core, itemOverviews: [{ type: "Runes", lines }] },
-    {
-      schemaVersion: 1,
-      map: [{ type: "Runes", ns: "ITEM", cx: true, url: "runes" }],
-    },
+    { core: data.core, itemOverviews: [{ type, lines }] },
+    { schemaVersion: 1, map: [meta] },
   );
 }
 
-const RETRY_INTERVAL_MS = 4 * 60 * 1000;
-const UPDATE_INTERVAL_MS = 10 * 60 * 1000;
-const INTEREST_SPAN_MS = 20 * 60 * 1000;
-
+const RETRY_INTERVAL_MS = 5 * 60 * 1000;
+const UPDATE_INTERVAL_MS = 60 * 60 * 1000;
 interface DbQuery {
   ns: string;
   name: string;
@@ -167,8 +186,7 @@ export const DivCurrency: CoreCurrency = {
 export const usePoeninja = createGlobalState(() => {
   const leagues = useLeagues();
 
-  // TODO: move out of here
-  const ITEM_DROP = shallowRef<DropEntry[]>([]);
+  const ITEM_DROP = computed(() => localDrops ?? []);
 
   const availableCoreCurrencies = shallowRef<CoreCurrency[]>([]);
   const selectedCoreCurrencyId = computed<"exalted" | "chaos">({
@@ -196,121 +214,93 @@ export const usePoeninja = createGlobalState(() => {
   const xchgRate = computed<number | undefined>(
     () => rates.value[selectedCoreCurrencyId.value],
   );
-  const isLoading = shallowRef(false);
-  let lastUpdateTime = 0;
-  let lastAttempt = 0;
-  let downloadController: AbortController | undefined;
-  let lastInterestTime = 0;
-
-  async function load(force = false) {
+  // Fetch only requested categories. Limit concurrent requests, coalesce duplicates
+  // and discard all queued work and quotes on league changes.
+  const loading = shallowRef(new Set<string>());
+  const expires = new Map<string, number>();
+  const wanted = new Map<string, number>();
+  let controller = new AbortController();
+  let running = 0;
+  let queue: string[] = [];
+  function schedule(type: string) {
     const league = leagues.selected.value;
-    if (!league || !league.isPopular || league.realm !== "pc-ggg") return;
-    if (
-      downloadController ||
-      (!force &&
-        (Date.now() - lastUpdateTime < UPDATE_INTERVAL_MS ||
-          Date.now() - lastAttempt < RETRY_INTERVAL_MS ||
-          Date.now() - lastInterestTime > INTEREST_SPAN_MS))
-    )
+    if (!league?.isPopular || league.realm !== "pc-ggg") return;
+    wanted.set(type, Date.now());
+    if ((expires.get(type) ?? 0) > Date.now() || loading.value.has(type))
       return;
-    lastAttempt = Date.now();
-    const controller = new AbortController();
-    downloadController = controller;
-    isLoading.value = true;
-    const fetchJson = async (path: string) => {
-      const response = await Host.proxy(path, {
-        signal: AbortSignal.any([
-          controller.signal,
-          AbortSignal.timeout(15000),
-        ]),
+    loading.value = new Set(loading.value).add(type);
+    queue.push(type);
+    pump();
+  }
+  function pump() {
+    while (running < 2 && queue.length) {
+      const type = queue.shift()!;
+      running++;
+      load(type, controller.signal).finally(() => {
+        running--;
+        pump();
       });
+    }
+  }
+  async function load(type: string, signal: AbortSignal) {
+    const meta = categories.find((c) => c.type === type)!;
+    const league = leagues.selected.value!.id;
+    const section = meta.cx ? "exchange/current" : "stash/current/item";
+    try {
+      const response = await Host.proxy(
+        "poe.ninja/poe2/api/economy/" +
+          section +
+          "/overview?league=" +
+          encodeURIComponent(league) +
+          "&type=" +
+          type,
+        {
+          signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
+        },
+      );
       if (!response.ok)
         throw new Error("Price service HTTP " + response.status);
-      return response.json();
-    };
-    const proxy = "api.exiledexchange2.dev/proxy/";
-    if (!ITEM_DROP.value.length) {
-      fetchJson(proxy + "data/item-drop.json")
-        .then((items) => {
-          if (!controller.signal.aborted && Array.isArray(items))
-            ITEM_DROP.value = items;
-        })
-        .catch(() => {
-          /* Related drops are optional. */
-        });
-    }
-    try {
-      availableCoreCurrencies.value = getAvailableCoreCurrencies().map(
-        (currency) => ({
-          ...currency,
-          text: ITEM_BY_REF("ITEM", currency.ref)?.[0]?.name ?? currency.ref,
-        }),
-      );
-      if (!selectedCoreCurrency.value) selectedCoreCurrencyId.value = "exalted";
-      let snapshot: ReturnType<typeof indexPrices> | undefined;
-      try {
-        const [schema, data] = await Promise.all([
-          fetchJson(proxy + "data/namespaceMap.json"),
-          fetchJson(
-            proxy +
-              encodeURIComponent(selectedLeagueToUrl(true)) +
-              "/overviewData.json",
-          ),
-        ]);
-        snapshot = indexPrices(data, schema);
-      } catch (e) {
-        if (!controller.signal.aborted) console.warn(e);
-      }
-      if (controller.signal.aborted) return;
-      if (!snapshot?.db.some((s) => s.url === "runes")) {
-        try {
-          const runes = directRunes(
-            await fetchJson(
-              "poe.ninja/poe2/api/economy/exchange/current/overview?league=" +
-                encodeURIComponent(league.id) +
-                "&type=Runes",
-            ),
-          );
-          if (snapshot) snapshot.db.push(...runes.db);
-          else snapshot = runes;
-        } catch (e) {
-          if (!snapshot) throw e;
-        }
-      }
-      if (controller.signal.aborted || downloadController !== controller)
-        return;
-      rates.value = snapshot.perDivine;
-      database.value = snapshot.db;
-      lastUpdateTime = Date.now();
+      const snapshot = directPrices(await response.json(), type);
+      if (signal.aborted) return;
+      if (type === "Currency" || !Object.keys(rates.value).length)
+        rates.value = snapshot.perDivine;
+      database.value = [
+        ...database.value.filter((d) => d.url !== meta.url),
+        ...snapshot.db,
+      ];
+      expires.set(type, Date.now() + UPDATE_INTERVAL_MS);
     } catch (e) {
-      if (!controller.signal.aborted) {
-        console.warn(e);
-        database.value = [];
-        rates.value = {};
-      }
+      if (signal.aborted) return;
+      console.warn(e);
+      database.value = database.value.filter((d) => d.url !== meta.url);
+      if (type === "Currency" && !database.value.length) rates.value = {};
+      expires.set(type, Date.now() + RETRY_INTERVAL_MS);
     } finally {
-      if (downloadController === controller) {
-        downloadController = undefined;
-        isLoading.value = false;
+      if (!signal.aborted) {
+        const active = new Set(loading.value);
+        active.delete(type);
+        loading.value = active;
       }
     }
   }
-
   function queuePricesFetch() {
-    lastInterestTime = Date.now();
-    load();
+    schedule("Currency");
+    for (const [type, at] of wanted) {
+      if (
+        Date.now() - at < 10 * 60 * 1000 &&
+        (expires.get(type) ?? 0) <= Date.now()
+      )
+        schedule(type);
+    }
   }
 
-  function selectedLeagueToUrl(proxy: boolean): string {
+  function selectedLeagueToUrl(): string {
     const league = leagues.selected.value!.id;
     switch (league) {
       case "Standard":
         return "standard";
       case "Hardcore":
         return "hardcore";
-    }
-    if (proxy) {
-      return league;
     }
 
     const ninjaLeague = league.toLowerCase().replaceAll(" ", "");
@@ -321,6 +311,8 @@ export const usePoeninja = createGlobalState(() => {
   }
 
   function findPriceByQuery(query: DbQuery) {
+    const type = categoryFor(query.ns, query.name, query.variant);
+    if (type) schedule(type);
     for (const { ns, cx, url, lines } of database.value) {
       if (ns !== query.ns) continue;
       const info = lines.get(key(query.name, query.variant));
@@ -328,7 +320,7 @@ export const usePoeninja = createGlobalState(() => {
         return {
           ...info,
           cx,
-          url: `https://poe.ninja/poe2/economy/${selectedLeagueToUrl(false)}/${url}/${info.detailsId}`,
+          url: `https://poe.ninja/poe2/economy/${selectedLeagueToUrl()}/${url}/${info.detailsId}`,
         };
     }
     return null;
@@ -413,20 +405,30 @@ export const usePoeninja = createGlobalState(() => {
     }
   }
 
-  setInterval(() => {
-    load();
-  }, RETRY_INTERVAL_MS);
-
   watch(
-    [() => leagues.selected.value?.id, () => leagues.selected.value?.realm],
+    [
+      () => leagues.selected.value?.id,
+      () => leagues.selected.value?.realm,
+      () => leagues.selected.value?.isPopular,
+    ],
     () => {
-      downloadController?.abort();
-      downloadController = undefined;
-      isLoading.value = false;
+      controller.abort();
+      controller = new AbortController();
+      queue = [];
+      loading.value = new Set();
+      expires.clear();
+      wanted.clear();
       rates.value = {};
       database.value = [];
-      lastUpdateTime = lastAttempt = 0;
-      load(true);
+      if (!leagues.selected.value) return;
+      availableCoreCurrencies.value = getAvailableCoreCurrencies().map(
+        (currency) => ({
+          ...currency,
+          text: ITEM_BY_REF("ITEM", currency.ref)?.[0]?.name ?? currency.ref,
+        }),
+      );
+      if (!selectedCoreCurrency.value) selectedCoreCurrencyId.value = "exalted";
+      schedule("Currency");
     },
     { immediate: true, flush: "sync" },
   );
@@ -438,7 +440,12 @@ export const usePoeninja = createGlobalState(() => {
     autoCurrency,
     queuePricesFetch,
     quote,
-    initialLoading: () => isLoading.value && !database.value.length,
+    initialLoading: (query?: DbQuery) =>
+      loading.value.has(
+        query
+          ? (categoryFor(query.ns, query.name, query.variant) ?? "")
+          : "Currency",
+      ),
     availableCoreCurrencies: readonly(availableCoreCurrencies),
     ITEM_DROP,
     // math
@@ -499,6 +506,6 @@ export function displayRounding(
 // eslint-disable-next-line @typescript-eslint/naming-convention
 export const __testExports = {
   indexPrices,
-  directRunes,
+  directPrices,
   key,
 };

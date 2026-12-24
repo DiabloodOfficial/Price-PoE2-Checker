@@ -690,7 +690,10 @@ function upgradeConfig(_config: Config): Config {
   // Drop retired widgets when opening a profile from an earlier release.
   config.widgets = config.widgets.filter((w) => w.wmType !== "delve-grid");
   for (const w of config.widgets) {
-    if (w.wmType === "price-check") delete w.requestPricePrediction;
+    if (w.wmType === "price-check") {
+      delete w.requestPricePrediction;
+      if (w.gearKey === undefined) w.gearKey = "Ctrl + Shift + D";
+    }
     if (w.wmType === "item-search") delete w.ocrGemsKey;
   }
   return config as unknown as Config;
@@ -820,6 +823,15 @@ function getConfigForHost(): HostConfig {
     }
   }
 
+  if (
+    priceCheck.gearKey &&
+    !actions.some((action) => action.shortcut === priceCheck.gearKey)
+  ) {
+    actions.push({
+      shortcut: priceCheck.gearKey,
+      action: { type: "copy-item", target: "gear-save", focusOverlay: true },
+    });
+  }
   return {
     shortcuts: actions,
     restoreClipboard: config.restoreClipboard,

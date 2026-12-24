@@ -29,6 +29,7 @@ interface TradeStat {
 
 export const useTradeData = createGlobalState(() => {
   let lastUpdateTime = 0;
+  let language = "en";
   let downloadController: AbortController | undefined;
   let lastInterestTime = 0;
 
@@ -50,12 +51,13 @@ export const useTradeData = createGlobalState(() => {
     }
 
     const response = await Host.proxy(
-      // don't use `getTradeEndpoint` since we want ref items, not translated
-      `www.pathofexile.com/api/trade2/data/stats`,
+      // Match the clipboard language even if searches open on the English site.
+      `${language === "ru" ? "ru" : "www"}.pathofexile.com/api/trade2/data/stats`,
       {
         signal: downloadController.signal,
       },
     );
+    if (!response.ok) throw new Error("Trade data HTTP " + response.status);
     const resText = await response.text();
     const tradeStatsProcessingTime = performance.now();
 
@@ -67,7 +69,11 @@ export const useTradeData = createGlobalState(() => {
     const statDataSet = new Set<string>();
 
     for (const { id: modType, entries } of rawStatsData.result) {
-      for (const { id: statId, text: matcher } of entries) {
+      for (const { id: statId, text } of entries) {
+        const matcher = text
+          .trim()
+          .replace(/^\+#/, "#")
+          .replace(/[ \t]+\n/g, "\n");
         let modMap = outStatData.get(matcher);
 
         if (!modMap) {
@@ -106,6 +112,7 @@ export const useTradeData = createGlobalState(() => {
         signal: downloadController.signal,
       },
     );
+    if (!response.ok) throw new Error("Trade data HTTP " + response.status);
     const resText = await response.text();
     const tradeItemsProcessingTime = performance.now();
 
@@ -134,7 +141,7 @@ export const useTradeData = createGlobalState(() => {
     return outItemData;
   }
 
-  async function load(force: boolean = false) {
+  async function load(force: boolean = false, lang = language) {
     if (
       !force &&
       // don't update more that this frequently
@@ -146,6 +153,8 @@ export const useTradeData = createGlobalState(() => {
 
     if (downloadController) downloadController.abort();
 
+    const current = new AbortController();
+    downloadController = current;
     let foundItems: number = 0;
     let foundStats: number = 0;
 
@@ -153,7 +162,12 @@ export const useTradeData = createGlobalState(() => {
       performance.mark("trade-data-load-start");
       isLoading.value = true;
       error.value = null;
-      downloadController = new AbortController();
+
+      if (lang !== language) {
+        language = lang;
+        statData.value = new Map();
+        statDataSet.value = new Set();
+      }
 
       // grab the data
       const [outItemData, outStatTuple] = await Promise.all([
@@ -161,28 +175,39 @@ export const useTradeData = createGlobalState(() => {
         loadStatData(),
       ]);
 
-      foundItems = outItemData.size - itemData.value.size;
-      foundStats = outStatTuple[1].size - statDataSet.value.size;
-      // don't regress
-      if (foundItems > 0 && foundStats > 0) {
-        itemData.value = outItemData;
-        statData.value = outStatTuple[0];
-        statDataSet.value = outStatTuple[1];
+      if (current.signal.aborted) return;
+      const [nextStats, nextIds] = outStatTuple;
+      if (!outItemData.size || !nextIds.size)
+        throw new Error("Empty trade data");
+      for (const name of outItemData)
+        if (!itemData.value.has(name)) foundItems++;
+      for (const [text, types] of nextStats) {
+        const previous = statData.value.get(text);
+        for (const [type, ids] of Object.entries(types)) {
+          foundStats += ids.filter(
+            (id) => !previous?.[type]?.includes(id),
+          ).length;
+        }
       }
+      // A server-side translation change often keeps the same id and total count.
+      itemData.value = outItemData;
+      statData.value = nextStats;
+      statDataSet.value = nextIds;
 
       lastUpdateTime = Date.now();
     } catch (e) {
+      if (current.signal.aborted) return;
       console.warn(e);
       error.value = (e as Error).message;
-    } finally {
-      isLoading.value = false;
     }
+    isLoading.value = false;
     performance.mark("trade-data-load-end");
 
     // give caller some data if they want it
     return {
       foundItems,
       foundStats,
+      failed: !!error.value,
     };
   }
 

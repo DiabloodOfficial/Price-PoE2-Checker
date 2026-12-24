@@ -11,7 +11,7 @@ import { parseClipboard } from "@/parser/Parser";
 import { describe, expect, it } from "vitest";
 import { setupTests } from "@specs/vitest.setup";
 
-const { indexPrices, key, directRunes } = __testExports;
+const { indexPrices, key, directPrices } = __testExports;
 const schema: NinjaSchema = {
   schemaVersion: 1,
   map: [
@@ -81,25 +81,60 @@ describe("PoE 2 prices", () => {
     ).toBe(2);
     expect(result.db[1].lines.has(key("Runeseeker's Call"))).toBe(false);
   });
-  it("joins direct exchange prices by id and normalizes a non-divine quote", () => {
-    const data = directRunes({
-      core: {
-        primary: "exalted",
-        secondary: "divine",
-        rates: { divine: 0.04, chaos: 2 },
+  it("indexes direct unique prices by base and keeps the original trend", () => {
+    const sparkLine = { totalChange: 15, data: [0, null, 15] };
+    const row = {
+      name: "Test unique",
+      baseType: "Runic Fork",
+      detailsId: "test-a",
+      primaryValue: 2,
+      sparkLine,
+    };
+    const data = directPrices(
+      {
+        core,
+        lines: [
+          row,
+          {
+            ...row,
+            baseType: "Other base",
+            detailsId: "test-b",
+            primaryValue: 8,
+          },
+        ],
       },
-      items: [{ ...line, id: "iron-rune" }],
-      lines: [
-        {
-          ...line,
-          id: "iron-rune",
-          primaryValue: 3,
-          maxVolumeCurrency: "exalted",
-          maxVolumeRate: 1 / 3,
-          volumePrimaryValue: 30,
-        },
-      ],
+      "UniqueWeapons",
+    );
+    const prices = data.db[0].lines;
+    expect(prices.get(key(row.name, row.baseType))).toMatchObject({
+      primaryValue: 2,
+      sparkline: sparkLine,
     });
+    expect(prices.get(key(row.name, "Other base"))?.primaryValue).toBe(8);
+    expect(prices.get(key(row.name))).toBeUndefined();
+  });
+  it("joins direct exchange prices by id and normalizes a non-divine quote", () => {
+    const data = directPrices(
+      {
+        core: {
+          primary: "exalted",
+          secondary: "divine",
+          rates: { divine: 0.04, chaos: 2 },
+        },
+        items: [{ ...line, id: "iron-rune" }],
+        lines: [
+          {
+            ...line,
+            id: "iron-rune",
+            primaryValue: 3,
+            maxVolumeCurrency: "exalted",
+            maxVolumeRate: 1 / 3,
+            volumePrimaryValue: 30,
+          },
+        ],
+      },
+      "Runes",
+    );
     expect(data.db[0].lines.get(key("Iron Rune"))?.primaryValue).toBeCloseTo(
       0.12,
     );

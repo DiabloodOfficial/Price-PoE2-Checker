@@ -40,7 +40,3 @@ title: Common issues
 ## Windows
 
 - 🔥[Nothing happens when I try to price check](/nothing-happens)
-
-## Linux
-
-- [Some issues with running in Wayland](https://github.com/Kvan7/Exiled-Exchange-2/issues/673)

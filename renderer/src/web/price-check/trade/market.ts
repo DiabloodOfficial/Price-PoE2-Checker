@@ -178,3 +178,23 @@ export function rememberPrice(query: string, target: string[], market: Market) {
   if (recent.size > 100) recent.delete(recent.keys().next().value!);
   if (previous) return Math.round((median / previous - 1) * 100);
 }
+
+// Both samples use the same seller, currency and outlier rules. No overlap
+// selection here: it would make the two populations depend on different rules.
+export function compareMedians(before: Market[], after: Market[]) {
+  return before.flatMap((group) => {
+    const withFilter = group.summary?.range?.median;
+    const without = after.find((g) => g.currency === group.currency)?.summary
+      ?.range?.median;
+    return withFilter && without
+      ? [
+          {
+            currency: group.currency,
+            with: withFilter,
+            without,
+            delta: Math.round((withFilter / without - 1) * 1000) / 10,
+          },
+        ]
+      : [];
+  });
+}

@@ -268,6 +268,15 @@ function findInDatabase(item: ParserState) {
       info = ITEM_BY_TRANSLATED("ITEM", item.baseType ?? item.name);
     }
   }
+  if (!info?.length && item.category === ItemCategory.Gem) {
+    // Uncut gems use the item namespace and have a separate exchange tag per level.
+    const uncut =
+      ITEM_BY_REF("ITEM", item.name) ?? ITEM_BY_TRANSLATED("ITEM", item.name);
+    if (uncut?.[0]?.craftable?.category === ItemCategory.UncutGem) {
+      info = uncut;
+      item.category = ItemCategory.Currency;
+    }
+  }
   if (!info?.length) {
     // First attempt to find item in trade items data
     info = TRADE_ITEM_BY_REF({
@@ -289,10 +298,13 @@ function findInDatabase(item: ParserState) {
       info = uniqueInfo;
     } else if (item.baseType) {
       // Two distinct bases can share a localized name. Check each candidate.
+      const bases = ITEM_BY_TRANSLATED("ITEM", item.baseType);
       info = info.filter(
         (candidate) =>
-          ITEM_BY_REF("ITEM", candidate.unique!.base)?.[0]?.name ===
-          item.baseType,
+          bases?.some((base) => base.refName === candidate.unique!.base) ||
+          ITEM_BY_REF("ITEM", candidate.unique!.base)?.some(
+            (base) => base.name === item.baseType,
+          ),
       );
     }
   }
@@ -624,7 +636,6 @@ function parseTalismanTier(section: string[], item: ParsedItem) {
   return "SECTION_SKIPPED";
 }
 
-// disabling cause of https://github.com/Kvan7/Exiled-Exchange-2/issues/954
 // will come back if vaal gems are added later, will need to be reworked completely
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 function parseVaalGemName(section: string[], item: ParserState) {
@@ -1169,14 +1180,32 @@ function parseModifiers(section: string[], item: ParsedItem) {
         item.isVeiled = true;
       }
     }
+  } else if (recognizedLine.startsWith(_$.GRANTS_SKILL)) {
+    // Without advanced descriptions, a fixed grant can share a section with
+    // ordinary affixes. A levelled skill has its own skill.* trade identifier.
+    for (const line of section) {
+      if (!line.trim()) continue;
+      const { lines, modType } = parseModType([line]);
+      const text = lines[0].endsWith(_$.UNSCALABLE_VALUE)
+        ? lines[0].slice(0, -_$.UNSCALABLE_VALUE.length)
+        : lines[0];
+      const granted = text.startsWith(_$.GRANTS_SKILL);
+      const fixed =
+        granted && STAT_BY_MATCH_STR(text)?.stat.trade.ids?.explicit;
+      parseStatsFromMod(lines, item, {
+        info: {
+          type: granted && !fixed ? ModifierType.Skill : modType,
+          tags: [],
+        },
+        stats: [],
+      });
+    }
   } else {
     const { lines } = parseModType(section);
     const modInfo: ModifierInfo = {
       type: recognizedLine.endsWith(ENCHANT_LINE)
         ? ModifierType.Enchant
-        : recognizedLine.startsWith(_$.GRANTS_SKILL)
-          ? ModifierType.Skill
-          : ModifierType.Augment,
+        : ModifierType.Augment,
       tags: [],
     };
     parseStatsFromMod(lines, item, { info: modInfo, stats: [] });
@@ -1513,7 +1542,6 @@ function parseAreaLevel(section: string[], item: ParsedItem) {
 function markupConditionParser(text: string) {
   // ignores state set by <<set:__>>
   // always evaluates first condition to true <if:__>{...}
-  // full markup: https://gist.github.com/SnosMe/151549b532df8ea08025a76ae2920ca4
 
   text = text.replace(/<<set:.+?>>/g, "");
   text = text.replace(

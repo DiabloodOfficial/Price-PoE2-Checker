@@ -18,14 +18,14 @@
   </div>
   <div v-else-if="err">{{ t(err) }}</div>
   <button
-    v-else-if="!isLoading"
+    v-if="!isLoading && !loadedCounts"
     class="btn"
     :class="{ 'my-2': buttonMargin }"
     @click="reloadData"
   >
     {{ t("Reload fallback data") }}
   </button>
-  <div v-else>{{ t("Loading...") }}</div>
+  <div v-else-if="isLoading">{{ t("Loading...") }}</div>
 </template>
 
 <script lang="ts">
@@ -59,10 +59,11 @@ export default defineComponent({
     const err = shallowRef<string | undefined>(undefined);
 
     const reloadData = () => {
+      err.value = undefined;
       const res = load(true); // force to go around timer
       res.then(
         (updatedNumbers) => {
-          if (!updatedNumbers) {
+          if (!updatedNumbers || updatedNumbers.failed) {
             err.value = "poe2_new.failed_to_load";
           } else {
             loadedCounts.value = updatedNumbers;

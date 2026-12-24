@@ -1,11 +1,9 @@
 
 /* ==UserStyle==
-@name           Kvan7's CSS
+@name           Trade Highlights
 @namespace      github.com/openstyles/stylus
 @version        1.0.12
 @description    Rules based on in game tags, but with some custom rules that I like
-@author         Kvan7
-@updateURL      https://github.com/Kvan7/gist-trade-highlight/raw/refs/heads/main/kvanRules.user.css
 @preprocessor   stylus
 
 @var checkbox hideBonded "Hide Bonded" 1

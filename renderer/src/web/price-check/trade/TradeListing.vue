@@ -39,6 +39,14 @@
           </button>
         </div>
       </div>
+      <price-impact
+        v-if="targetStats && !normalBase && completed && slowdown.isReady.value"
+        :key="'impact-' + completed.query"
+        :item="item"
+        :filters="filters"
+        :stats="stats"
+        :results="completed.results"
+      />
       <market-panel
         v-if="
           targetStats &&
@@ -205,6 +213,7 @@ import { useTradeApi } from "./trade-api";
 import { GEM, GRANTS_REAL_SKILL } from "@/parser/meta";
 import ItemSumPrice from "@/web/ui/ItemSumPrice.vue";
 import ExtractionValue from "./ExtractionValue.vue";
+import PriceImpact from "../gear/PriceImpact.vue";
 import MarketPanel from "./MarketPanel.vue";
 import { itemStats, similarity } from "./market";
 import { isValuableBasetype } from "../trends/getDetailsId";
@@ -218,6 +227,7 @@ export default defineComponent({
   components: {
     ExtractionValue,
     MarketPanel,
+    PriceImpact,
     ItemQuickPrice,
     ItemSumPrice,
     OnlineFilter,

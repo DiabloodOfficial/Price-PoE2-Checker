@@ -1,6 +1,6 @@
 #!/bin/bash
 
-TARGET_DIR="../exiled-exchange-2/dataParser"
+TARGET_DIR="../Price-PoE2-Checker/dataParser"
 
 rsync -av --exclude-from='.gitignore' --exclude='data/json' --exclude='data/vendor' --exclude="*.ipynb" --exclude="*.json" --exclude='.git' ./ "$TARGET_DIR"
 

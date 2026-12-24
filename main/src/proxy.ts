@@ -14,8 +14,6 @@ const PROXY_HOSTS = [
   { host: "fr.pathofexile.com", official: true },
   { host: "th.pathofexile.com", official: true },
   { host: "poe.ninja", official: false },
-  // me :)
-  { host: "api.exiledexchange2.dev", official: false },
 ];
 
 // eslint-disable-next-line @typescript-eslint/no-extraneous-class
@@ -47,9 +45,9 @@ export class HttpProxy {
         method: req.method,
         headers: {
           ...req.headers,
-          "user-agent": app.userAgentFallback,
+          "user-agent": official ? app.userAgentFallback : `Price-PoE2-Checker/${app.getVersion()} (+https://github.com/DiabloodOfficial/Price-PoE2-Checker)`,
         },
-        useSessionCookies: true,
+        useSessionCookies: official,
         referrerPolicy: "no-referrer-when-downgrade",
       });
       proxyReq.addListener("response", (proxyRes) => {

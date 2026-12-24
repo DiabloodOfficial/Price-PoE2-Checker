@@ -114,6 +114,9 @@
                 filter.sources.length > 1 ? ` x ${filter.sources.length}` : null
               }}</span
             >
+            <span v-if="grantedLevel != null" class="text-xs text-blue-300">{{
+              t("item.gem_level", [grantedLevel])
+            }}</span>
             <filter-modifier-tiers :filter="filter" :item="item" />
             <filter-modifier-item-has-empty
               :filter="filter"
@@ -163,6 +166,7 @@ import {
 import { FilterTag, StatFilter, INTERNAL_TRADE_IDS } from "./interfaces";
 import SourceInfo from "./SourceInfo.vue";
 import FilterModifierItemIsElemental from "./FilterModifierItemIsElemental.vue";
+import { grantedSkillLevel } from "@/parser/modifiers";
 import { CLIENT_STRINGS as _$ } from "@/assets/data";
 
 export default defineComponent({
@@ -321,6 +325,9 @@ export default defineComponent({
     return {
       t,
       showTag,
+      grantedLevel: computed(() =>
+        grantedSkillLevel(props.filter.statRef, props.item.statsByType),
+      ),
       showAugmentNotice,
       showQ20Notice,
       calcQuality,

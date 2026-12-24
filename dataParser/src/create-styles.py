@@ -46,9 +46,9 @@ STYLES_TO_BUILD = [
     (
         OPINIONATED_RULES,
         UserStyleModel(
-            "Kvan7's CSS",
+            "Trade Highlights",
             "Rules based on in game tags, but with some custom rules that I like",
-            "kvanRules",
+            "tradeHighlights",
             CURRENT_VERSION,
             MY_CSS_USER_STYLE_VARS,
             CSS_DEFAULT + MY_CSS_DEFAULT,

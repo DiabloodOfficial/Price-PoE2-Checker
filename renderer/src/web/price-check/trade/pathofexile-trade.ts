@@ -794,7 +794,6 @@ export function createTradeRequest(
         ],
       });
     } else if (
-      // https://github.com/SnosMe/awakened-poe-trade/issues/758
       item.category === ItemCategory.Flask &&
       stat.statRef === "#% increased Charge Recovery" &&
       !stats.some((s) => s.statRef === "#% increased effect")

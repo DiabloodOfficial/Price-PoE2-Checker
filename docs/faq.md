@@ -66,6 +66,6 @@ title: FAQ
 
 - **Where can I find Price PoE2 Checker?**
 
-  See the [fork on GitHub](https://github.com/DiabloodOfficial/Price-PoE2-Checker). For the original Exiled Exchange 2, visit [Kvan7’s repository](https://github.com/Kvan7/Exiled-Exchange-2).
+  See [Price PoE2 Checker on GitHub](https://github.com/DiabloodOfficial/Price-PoE2-Checker).
 
 - [Index Page](/index-page.md)

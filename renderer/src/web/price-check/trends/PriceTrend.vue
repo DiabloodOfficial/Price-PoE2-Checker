@@ -251,7 +251,7 @@ export default defineComponent({
 
     return {
       t,
-      loading,
+      loading: () => loading(getDetailsId(props.item)),
       priceData,
       openNinja() {
         window.open(priceData.value!.url);

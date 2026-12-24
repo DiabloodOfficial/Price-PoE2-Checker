@@ -90,6 +90,20 @@ export function sumStatsByModType(
   return out;
 }
 
+// Trade exposes the affix and the granted skill level as different filters.
+// Join only on the language-independent name, never on a localized substring.
+export function grantedSkillLevel(ref: string, stats: StatCalculated[]) {
+  if (
+    !ref.startsWith("Grants Skill: ") ||
+    ref.startsWith("Grants Skill: Level # ")
+  )
+    return;
+  const levelRef = ref.replace("Grants Skill: ", "Grants Skill: Level # ");
+  return stats.find(
+    (s) => s.type === ModifierType.Skill && s.stat.ref === levelRef,
+  )?.sources[0]?.contributes?.value;
+}
+
 function typesCanBeGrouped(a: ModifierType, b: ModifierType) {
   if (a === b) return true;
   return EXPLICIT_MOD_TYPES.has(a) && EXPLICIT_MOD_TYPES.has(b);

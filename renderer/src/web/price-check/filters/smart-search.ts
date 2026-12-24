@@ -33,7 +33,7 @@ function priority(filter: StatFilter) {
   return 30 + (filter.roll?.goodness ?? 0);
 }
 
-function isComparable(f: StatFilter) {
+export function isComparable(f: StatFilter) {
   return (
     !!f.tradeId?.length &&
     !f.not &&

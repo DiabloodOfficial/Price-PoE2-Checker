@@ -6,6 +6,7 @@
       :item="item"
       :filters="itemFilters"
     />
+    <gear-panel :item="item" :filters="itemFilters" :stats="itemStats" />
     <filters-block
       ref="filtersComponent"
       :filters="itemFilters"
@@ -90,6 +91,7 @@ import {
 } from "vue";
 import { useI18n } from "vue-i18n";
 import { ItemRarity, ItemCategory, ParsedItem } from "@/parser";
+import GearPanel from "./gear/GearPanel.vue";
 import TradeListing from "./trade/TradeListing.vue";
 import TradeBulk from "./trade/TradeBulk.vue";
 import TradeLinks from "./trade/TradeLinks.vue";
@@ -127,6 +129,7 @@ export default defineComponent({
   name: "CheckedItem",
   emits: ["item-editor-selection"],
   components: {
+    GearPanel,
     TradeListing,
     TradeBulk,
     TradeLinks,
